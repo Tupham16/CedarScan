@@ -6758,27 +6758,27 @@
    }
   },
   {
-   "key": "Apple didn't share an email address. Please sign up with your email instead.",
+   "key": "Apple didn't share a verified email address. Please sign up with your email instead.",
    "translations": {
-    "vi": "Apple không gửi địa chỉ email. Vui lòng tạo tài khoản bằng email.",
-    "fr": "Apple n'a pas transmis d'adresse courriel. Veuillez créer votre compte avec votre courriel.",
-    "de": "Apple hat keine E-Mail-Adresse übermittelt. Bitte erstellen Sie Ihr Konto mit Ihrer E-Mail-Adresse.",
-    "cs": "Apple nesdělil e-mailovou adresu. Vytvořte si prosím účet pomocí e-mailu.",
-    "sk": "Apple neposkytol e-mailovú adresu. Vytvorte si, prosím, účet pomocou e-mailu.",
-    "es": "Apple no ha compartido ninguna dirección de correo. Crea tu cuenta con tu correo.",
-    "nl": "Apple heeft geen e-mailadres doorgegeven. Maak je account aan met je e-mailadres."
+    "vi": "Apple không gửi địa chỉ email đã xác minh. Vui lòng tạo tài khoản bằng email.",
+    "fr": "Apple n'a pas transmis d'adresse courriel vérifiée. Veuillez créer votre compte avec votre courriel.",
+    "de": "Apple hat keine bestätigte E-Mail-Adresse übermittelt. Bitte erstellen Sie Ihr Konto mit Ihrer E-Mail-Adresse.",
+    "cs": "Apple nesdělil ověřenou e-mailovou adresu. Vytvořte si prosím účet pomocí e-mailu.",
+    "sk": "Apple neposkytol overenú e-mailovú adresu. Vytvorte si, prosím, účet pomocou e-mailu.",
+    "es": "Apple no compartió ninguna dirección de correo verificada. Crea tu cuenta con tu correo.",
+    "nl": "Apple heeft geen geverifieerd e-mailadres doorgegeven. Maak je account aan met je e-mailadres."
    }
   },
   {
-   "key": "An account with this email already exists. Please sign in with your email and password.",
+   "key": "An account with this email already exists. Sign in with your email and password, or tap \"Forgot password?\".",
    "translations": {
-    "vi": "Email này đã có tài khoản. Vui lòng đăng nhập bằng email và mật khẩu.",
-    "fr": "Un compte existe déjà avec ce courriel. Veuillez vous connecter avec votre courriel et votre mot de passe.",
-    "de": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Bitte melden Sie sich mit E-Mail-Adresse und Passwort an.",
-    "cs": "Účet s tímto e-mailem už existuje. Přihlaste se prosím e-mailem a heslem.",
-    "sk": "Účet s týmto e-mailom už existuje. Prihláste sa, prosím, e-mailom a heslom.",
-    "es": "Ya existe una cuenta con este correo. Inicia sesión con tu correo y tu contraseña.",
-    "nl": "Er bestaat al een account met dit e-mailadres. Log in met je e-mailadres en wachtwoord."
+    "vi": "Email này đã có tài khoản. Hãy đăng nhập bằng email và mật khẩu, hoặc chạm \"Quên mật khẩu?\".",
+    "fr": "Un compte existe déjà avec ce courriel. Connectez-vous avec votre courriel et votre mot de passe, ou touchez \"Mot de passe oublié?\".",
+    "de": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melden Sie sich mit E-Mail-Adresse und Passwort an oder tippen Sie auf \"Passwort vergessen?\".",
+    "cs": "Účet s tímto e-mailem už existuje. Přihlaste se e-mailem a heslem, nebo klepněte na \"Zapomněli jste heslo?\".",
+    "sk": "Účet s týmto e-mailom už existuje. Prihláste sa e-mailom a heslom alebo klepnite na \"Zabudli ste heslo?\".",
+    "es": "Ya existe una cuenta con este correo. Inicia sesión con tu correo y tu contraseña, o toca \"¿Olvidaste tu contraseña?\".",
+    "nl": "Er bestaat al een account met dit e-mailadres. Log in met je e-mailadres en wachtwoord, of tik op \"Wachtwoord vergeten?\"."
    }
   },
   {
@@ -6790,7 +6790,7 @@
     "cs": "Tento účet Apple není propojený s vaším účtem Cedar247.",
     "sk": "Tento účet Apple nie je prepojený s vaším účtom Cedar247.",
     "es": "Esta cuenta de Apple no es la vinculada a tu cuenta de Cedar247.",
-    "nl": "Dit Apple-account is niet gekoppeld aan je Cedar247-account."
+    "nl": "Dit Apple Account is niet gekoppeld aan je Cedar247-account."
    }
   }
  ],

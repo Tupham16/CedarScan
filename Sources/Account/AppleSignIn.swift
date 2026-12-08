@@ -11,7 +11,8 @@ enum AppleSignIn {
     static let builtIn = !((Bundle.main.object(forInfoDictionaryKey: "CedarAppleSignIn") as? String) ?? "").isEmpty
 
     /// UserDefaults: the server's last answer, so the button is there at once on the next visit.
-    static let enabledKey = "apple-sign-in.enabled"
+    /// No dot in the name: `@AppStorage` watches it by key path.
+    static let enabledKey = "appleSignInEnabled"
 
     /// What the server checks (`POST auth/apple`, `account/delete` → `apple`).
     struct Credential {
@@ -22,7 +23,7 @@ enum AppleSignIn {
         /// Apple's id of the person for our team: the key their name is remembered under.
         let user: String
         /// Empty unless Apple shared it.
-        let name: String
+        var name: String
     }
 
     static func newNonce() -> String {

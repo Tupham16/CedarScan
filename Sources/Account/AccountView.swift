@@ -365,6 +365,9 @@ struct DeleteAccountView: View {
     /// F7: an account linked to Apple confirms with the Apple sheet instead of a password (an
     /// account made with Apple has none) — on a build that can show that sheet.
     private var confirmsWithApple: Bool { account.appleLinked && AppleSignIn.builtIn }
+    /// The Apple confirmation failed (another Apple Account on this iPhone, none signed in…): the
+    /// password is offered too — a linked account that has one must not be stuck here.
+    @State private var offersPassword = false
 
     var body: some View {
         NavigationStack {
@@ -399,7 +402,7 @@ struct DeleteAccountView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-                if !confirmsWithApple {
+                if !confirmsWithApple || offersPassword {
                     Section {
                         SecureField(String(localized: "Enter your password to confirm"), text: $password)
                             .textContentType(.password)
@@ -433,6 +436,9 @@ struct DeleteAccountView: View {
                 }
             }
             .fogScreen()
+            // `appleLinked` is not stored: ask again here, so an account made with Apple is not
+            // shown a password field after a launch whose refresh failed.
+            .task { await account.refresh() }
             .navigationTitle(String(localized: "Delete account"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -450,7 +456,7 @@ struct DeleteAccountView: View {
             // F7: the Apple sheet first — closing it leaves everything as it was (✗ uploads
             // stopped for a deletion that is not coming).
             var apple: AppleSignIn.Credential?
-            if confirmsWithApple {
+            if confirmsWithApple, password.isEmpty {
                 apple = await appleConfirmation()
                 if apple == nil {
                     isBusy = false
@@ -475,6 +481,7 @@ struct DeleteAccountView: View {
                 account.signOut()
             } catch {
                 errorMessage = error.localizedDescription
+                if apple != nil { offersPassword = true }
             }
             isBusy = false
         }
@@ -495,6 +502,7 @@ struct DeleteAccountView: View {
             if AppleSignIn.isCancel(error) { return nil }
         }
         errorMessage = String(localized: "Couldn't sign in with Apple. Please try again.")
+        offersPassword = true
         return nil
     }
 }

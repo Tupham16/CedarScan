@@ -795,9 +795,24 @@ final class APIClient {
         if code == "too_large" {
             return String(localized: "This request is too large. Please shorten your text and try again.")
         }
-        // F7: the server's Apple key was taken away after this app last asked (`GET auth/apple`).
-        if code == "apple_off" {
+        // F7 Sign in with Apple (`auth/apple`, `account/delete` confirmed with Apple): by `code`
+        // (server lib/app-auth.ts APPLE_ERRORS). apple_off = the server's Apple key was taken away
+        // after this app last asked (`GET auth/apple`).
+        switch code ?? "" {
+        case "apple_off", "apple_unavailable":
             return String(localized: "Sign in with Apple isn't available right now. Please try again later.")
+        case "apple_invalid", "apple_retry":
+            return String(localized: "Couldn't sign in with Apple. Please try again.")
+        case "apple_no_email":
+            return String(localized: "Apple didn't share a verified email address. Please sign up with your email instead.")
+        case "apple_email_taken":
+            return String(localized: "An account with this email already exists. Sign in with your email and password, or tap \"Forgot password?\".")
+        case "apple_mismatch":
+            return String(localized: "This Apple Account isn't the one linked to your Cedar247 account.")
+        case "apple_not_linked":
+            return String(localized: "Enter your password to confirm")
+        default:
+            break
         }
         switch text {
         // Every route: a body that is not a JSON object — never sent by this app; a bug, not
@@ -806,17 +821,6 @@ final class APIClient {
             return String(localized: "Something went wrong. Please try again.")
         case "Incorrect email or password.":
             return String(localized: "Incorrect email or password.")
-        // F7 Sign in with Apple (`auth/apple`, `account/delete` confirmed with Apple).
-        case "Couldn't sign in with Apple. Please try again.":
-            return String(localized: "Couldn't sign in with Apple. Please try again.")
-        case "Sign in with Apple isn't available right now. Please try again later.":
-            return String(localized: "Sign in with Apple isn't available right now. Please try again later.")
-        case "Apple didn't share an email address. Please sign up with your email instead.":
-            return String(localized: "Apple didn't share an email address. Please sign up with your email instead.")
-        case "An account with this email already exists. Please sign in with your email and password.":
-            return String(localized: "An account with this email already exists. Please sign in with your email and password.")
-        case "This Apple Account isn't the one linked to your Cedar247 account.":
-            return String(localized: "This Apple Account isn't the one linked to your Cedar247 account.")
         case "An account with this email already exists. Please sign in.":
             return String(localized: "An account with this email already exists. Please sign in.")
         case "Please enter a valid email address.":

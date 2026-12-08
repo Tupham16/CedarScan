@@ -7,8 +7,9 @@ struct AuthView: View {
     @Environment(\.colorScheme) private var colorScheme
     /// F7: the server's last answer to "may the app offer Sign in with Apple?" (`AppleSignIn`).
     @AppStorage(AppleSignIn.enabledKey) private var appleEnabled = false
-    /// The raw nonce of the Apple request on screen.
-    @State private var appleNonce = ""
+    /// The raw nonce of this screen's Apple requests. One per screen, ✗ per tap: a second tap must
+    /// not change it under a request already on its way (the single-use code stops a replay).
+    @State private var appleNonce = AppleSignIn.newNonce()
 
     @State private var isRegistering = false
     @State private var name = ""
@@ -141,7 +142,6 @@ struct AuthView: View {
     /// Apple's own button: black on a light screen, white on a dark one (Apple's guidelines).
     private var appleButton: some View {
         SignInWithAppleButton(.signIn) { request in
-            appleNonce = AppleSignIn.newNonce()
             AppleSignIn.configure(request, nonce: appleNonce)
         } onCompletion: { result in
             appleCompleted(result)
@@ -174,14 +174,19 @@ struct AuthView: View {
             }
         case .success(let authorization):
             guard let apple = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let credential = AppleSignIn.credential(from: apple, nonce: appleNonce) else {
+                  var credential = AppleSignIn.credential(from: apple, nonce: appleNonce) else {
                 errorMessage = String(localized: "Couldn't sign in with Apple. Please try again.")
                 return
             }
             // An invite code typed on the create form goes along: it applies if this sign-in
             // creates the account (the only moment a code can be entered).
             let code = isRegistering ? inviteCode.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-            run { try await account.signInWithApple(credential, inviteCode: code) }
+            // Apple shared no name: the one typed on the create form, if any.
+            if credential.name.isEmpty, isRegistering {
+                credential.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            let ready = credential
+            run { try await account.signInWithApple(ready, inviteCode: code) }
         }
     }
 
@@ -221,7 +226,10 @@ struct AuthView: View {
                 try await attempt()
             } catch {
                 errorMessage = Self.message(for: error)
-                inviteError = ((error as? APIError)?.code ?? "").hasPrefix("invite_")
+                let code = (error as? APIError)?.code ?? ""
+                inviteError = code.hasPrefix("invite_")
+                // Its sentence points at "Forgot password?", which only the sign-in form shows.
+                if code == "apple_email_taken" { isRegistering = false }
             }
             isBusy = false
         }
