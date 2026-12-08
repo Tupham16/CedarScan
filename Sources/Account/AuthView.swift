@@ -1,8 +1,14 @@
+import AuthenticationServices
 import SwiftUI
 
 /// Đăng nhập / tạo tài khoản Cedar247 ngay trong app.
 struct AuthView: View {
     @EnvironmentObject private var account: AccountStore
+    @Environment(\.colorScheme) private var colorScheme
+    /// F7: the server's last answer to "may the app offer Sign in with Apple?" (`AppleSignIn`).
+    @AppStorage(AppleSignIn.enabledKey) private var appleEnabled = false
+    /// The raw nonce of the Apple request on screen.
+    @State private var appleNonce = ""
 
     @State private var isRegistering = false
     @State private var name = ""
@@ -33,6 +39,12 @@ struct AuthView: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
+
+            // F7 (mockup 81): on top, above the email field, in both modes.
+            if AppleSignIn.builtIn && appleEnabled {
+                appleButton
+                orDivider
+            }
 
             VStack(spacing: 12) {
                 if isRegistering {
@@ -118,6 +130,59 @@ struct AuthView: View {
         .sheet(isPresented: $showForgotPassword) {
             ForgotPasswordView()
         }
+        .task {
+            // Asked on every visit; the stored answer shows the button at once next time. No
+            // answer (offline) keeps the last one.
+            guard AppleSignIn.builtIn, let on = try? await APIClient.shared.appleSignInEnabled() else { return }
+            appleEnabled = on
+        }
+    }
+
+    /// Apple's own button: black on a light screen, white on a dark one (Apple's guidelines).
+    private var appleButton: some View {
+        SignInWithAppleButton(.signIn) { request in
+            appleNonce = AppleSignIn.newNonce()
+            AppleSignIn.configure(request, nonce: appleNonce)
+        } onCompletion: { result in
+            appleCompleted(result)
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        // The style is read when the button is made: a new identity redraws it when the phone
+        // switches appearance.
+        .id(colorScheme)
+        .frame(height: 50)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .disabled(isBusy)
+    }
+
+    private var orDivider: some View {
+        HStack(spacing: 12) {
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+            Text(String(localized: "or"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+        }
+    }
+
+    private func appleCompleted(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .failure(let error):
+            // Closing the Apple sheet is not an error.
+            if !AppleSignIn.isCancel(error) {
+                errorMessage = String(localized: "Couldn't sign in with Apple. Please try again.")
+            }
+        case .success(let authorization):
+            guard let apple = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let credential = AppleSignIn.credential(from: apple, nonce: appleNonce) else {
+                errorMessage = String(localized: "Couldn't sign in with Apple. Please try again.")
+                return
+            }
+            // An invite code typed on the create form goes along: it applies if this sign-in
+            // creates the account (the only moment a code can be entered).
+            let code = isRegistering ? inviteCode.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            run { try await account.signInWithApple(credential, inviteCode: code) }
+        }
     }
 
     /// A refused invite code (F8) comes with a `code` and creates nothing: the customer fixes the
@@ -136,17 +201,24 @@ struct AuthView: View {
     }
 
     private func submit() {
+        run {
+            if isRegistering {
+                try await account.register(email: email, password: password, name: name,
+                                           inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else {
+                try await account.login(email: email, password: password)
+            }
+        }
+    }
+
+    /// One sign-in attempt (email form or Apple): busy while it runs, its error under the fields.
+    private func run(_ attempt: @escaping @MainActor () async throws -> Void) {
         isBusy = true
         errorMessage = nil
         inviteError = false
         Task {
             do {
-                if isRegistering {
-                    try await account.register(email: email, password: password, name: name,
-                                               inviteCode: inviteCode.trimmingCharacters(in: .whitespacesAndNewlines))
-                } else {
-                    try await account.login(email: email, password: password)
-                }
+                try await attempt()
             } catch {
                 errorMessage = Self.message(for: error)
                 inviteError = ((error as? APIError)?.code ?? "").hasPrefix("invite_")

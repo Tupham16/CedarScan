@@ -6720,6 +6720,78 @@
     "es": "No salgas de CedarScan hasta que termine.",
     "nl": "Houd CedarScan open tot het klaar is."
    }
+  },
+  {
+   "key": "or",
+   "translations": {
+    "vi": "hoặc",
+    "fr": "ou",
+    "de": "oder",
+    "cs": "nebo",
+    "sk": "alebo",
+    "es": "o",
+    "nl": "of"
+   }
+  },
+  {
+   "key": "Couldn't sign in with Apple. Please try again.",
+   "translations": {
+    "vi": "Không đăng nhập được bằng Apple. Vui lòng thử lại.",
+    "fr": "Connexion avec Apple impossible. Veuillez réessayer.",
+    "de": "Die Anmeldung mit Apple hat nicht geklappt. Bitte versuchen Sie es erneut.",
+    "cs": "Přihlášení přes Apple se nezdařilo. Zkuste to prosím znovu.",
+    "sk": "Prihlásenie cez Apple sa nepodarilo. Skúste to, prosím, znova.",
+    "es": "No se pudo iniciar sesión con Apple. Inténtalo de nuevo.",
+    "nl": "Inloggen met Apple is niet gelukt. Probeer het opnieuw."
+   }
+  },
+  {
+   "key": "Sign in with Apple isn't available right now. Please try again later.",
+   "translations": {
+    "vi": "Hiện chưa dùng được Đăng nhập bằng Apple. Vui lòng thử lại sau.",
+    "fr": "La connexion avec Apple n'est pas disponible pour le moment. Veuillez réessayer plus tard.",
+    "de": "Die Anmeldung mit Apple ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "cs": "Přihlášení přes Apple teď není dostupné. Zkuste to prosím později.",
+    "sk": "Prihlásenie cez Apple teraz nie je dostupné. Skúste to, prosím, neskôr.",
+    "es": "Iniciar sesión con Apple no está disponible ahora. Inténtalo más tarde.",
+    "nl": "Inloggen met Apple is nu niet beschikbaar. Probeer het later opnieuw."
+   }
+  },
+  {
+   "key": "Apple didn't share an email address. Please sign up with your email instead.",
+   "translations": {
+    "vi": "Apple không gửi địa chỉ email. Vui lòng tạo tài khoản bằng email.",
+    "fr": "Apple n'a pas transmis d'adresse courriel. Veuillez créer votre compte avec votre courriel.",
+    "de": "Apple hat keine E-Mail-Adresse übermittelt. Bitte erstellen Sie Ihr Konto mit Ihrer E-Mail-Adresse.",
+    "cs": "Apple nesdělil e-mailovou adresu. Vytvořte si prosím účet pomocí e-mailu.",
+    "sk": "Apple neposkytol e-mailovú adresu. Vytvorte si, prosím, účet pomocou e-mailu.",
+    "es": "Apple no ha compartido ninguna dirección de correo. Crea tu cuenta con tu correo.",
+    "nl": "Apple heeft geen e-mailadres doorgegeven. Maak je account aan met je e-mailadres."
+   }
+  },
+  {
+   "key": "An account with this email already exists. Please sign in with your email and password.",
+   "translations": {
+    "vi": "Email này đã có tài khoản. Vui lòng đăng nhập bằng email và mật khẩu.",
+    "fr": "Un compte existe déjà avec ce courriel. Veuillez vous connecter avec votre courriel et votre mot de passe.",
+    "de": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Bitte melden Sie sich mit E-Mail-Adresse und Passwort an.",
+    "cs": "Účet s tímto e-mailem už existuje. Přihlaste se prosím e-mailem a heslem.",
+    "sk": "Účet s týmto e-mailom už existuje. Prihláste sa, prosím, e-mailom a heslom.",
+    "es": "Ya existe una cuenta con este correo. Inicia sesión con tu correo y tu contraseña.",
+    "nl": "Er bestaat al een account met dit e-mailadres. Log in met je e-mailadres en wachtwoord."
+   }
+  },
+  {
+   "key": "This Apple Account isn't the one linked to your Cedar247 account.",
+   "translations": {
+    "vi": "Tài khoản Apple này không phải tài khoản đã liên kết với tài khoản Cedar247 của bạn.",
+    "fr": "Ce compte Apple n'est pas celui associé à votre compte Cedar247.",
+    "de": "Dieser Apple Account ist nicht mit Ihrem Cedar247-Konto verknüpft.",
+    "cs": "Tento účet Apple není propojený s vaším účtem Cedar247.",
+    "sk": "Tento účet Apple nie je prepojený s vaším účtom Cedar247.",
+    "es": "Esta cuenta de Apple no es la vinculada a tu cuenta de Cedar247.",
+    "nl": "Dit Apple-account is niet gekoppeld aan je Cedar247-account."
+   }
   }
  ],
  "infoplist": {

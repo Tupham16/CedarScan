@@ -84,12 +84,15 @@ targets:
         MARKETING_VERSION: "2.79.5"
         # See CedarApplePayMerchantID below; release.yml overrides it on the command line.
         CEDAR_APPLE_PAY_MERCHANT_ID: ""
+        # See CedarAppleSignIn below; release.yml overrides it on the command line.
+        CEDAR_APPLE_SIGN_IN: ""
     # Push notifications (2.61, owner 26/09). XcodeGen writes this file (gitignored, like Info.plist)
     # and sets CODE_SIGN_ENTITLEMENTS. `development` is right: the App Store export (release.yml)
     # rewrites it to `production`. build.yml is unsigned, so the AltStore IPA carries no entitlement
     # (free teams cannot use push): those builds install as before and simply never get a token.
     # release.yml adds the App Store-only ones to the generated file: Apple Pay (repo variable),
-    # Increased Memory Limit and webcredentials:app.cedar247.com (2.79).
+    # Increased Memory Limit and webcredentials:app.cedar247.com (2.79), Sign in with Apple (repo
+    # variable APPLE_SIGN_IN, F7).
     entitlements:
       path: Sources/CedarScan.entitlements
       properties:
@@ -114,6 +117,11 @@ targets:
         # AND adds `com.apple.developer.in-app-payments`, both only when the repo variable
         # APPLE_PAY_MERCHANT_ID is set (the owner must first create that Merchant ID + certificate).
         CedarApplePayMerchantID: $(CEDAR_APPLE_PAY_MERCHANT_ID)
+        # F7 Sign in with Apple (Sources/Account/AppleSignIn.swift). Empty here = no Apple button:
+        # the unsigned AltStore build (build.yml) has no entitlement, the Apple sheet would fail.
+        # release.yml sets it to 1 AND adds `com.apple.developer.applesignin`, both only when the
+        # repo variable APPLE_SIGN_IN is 1 (set once the server holds the owner's Apple key).
+        CedarAppleSignIn: $(CEDAR_APPLE_SIGN_IN)
         # F3 (2.79): iOS 26 continued-processing task that keeps a save running behind the Lock
         # Screen (`SaveBackgroundTime`, MeshScanFlowView.swift). Identifiers are
         # `<RUNNING bundle id>.save.<suffix>`; the wildcard is the bundle id + ".*" because AltStore

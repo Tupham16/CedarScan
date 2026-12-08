@@ -25,6 +25,8 @@ struct MeResponse: Decodable {
     let team: TeamSummaryDTO?
     /// Account → "Invite a friend" row (F8). Absent (older server) or false (programme closed) = no row.
     let referral: Bool?
+    /// F7: the account is linked to an Apple id. Absent (older server) = no.
+    let appleLinked: Bool?
 }
 
 /// F10 (team accounts, app half F10b): read-only here; the team is managed on app.cedar247.com.
@@ -793,6 +795,10 @@ final class APIClient {
         if code == "too_large" {
             return String(localized: "This request is too large. Please shorten your text and try again.")
         }
+        // F7: the server's Apple key was taken away after this app last asked (`GET auth/apple`).
+        if code == "apple_off" {
+            return String(localized: "Sign in with Apple isn't available right now. Please try again later.")
+        }
         switch text {
         // Every route: a body that is not a JSON object — never sent by this app; a bug, not
         // something the customer can fix.
@@ -800,6 +806,17 @@ final class APIClient {
             return String(localized: "Something went wrong. Please try again.")
         case "Incorrect email or password.":
             return String(localized: "Incorrect email or password.")
+        // F7 Sign in with Apple (`auth/apple`, `account/delete` confirmed with Apple).
+        case "Couldn't sign in with Apple. Please try again.":
+            return String(localized: "Couldn't sign in with Apple. Please try again.")
+        case "Sign in with Apple isn't available right now. Please try again later.":
+            return String(localized: "Sign in with Apple isn't available right now. Please try again later.")
+        case "Apple didn't share an email address. Please sign up with your email instead.":
+            return String(localized: "Apple didn't share an email address. Please sign up with your email instead.")
+        case "An account with this email already exists. Please sign in with your email and password.":
+            return String(localized: "An account with this email already exists. Please sign in with your email and password.")
+        case "This Apple Account isn't the one linked to your Cedar247 account.":
+            return String(localized: "This Apple Account isn't the one linked to your Cedar247 account.")
         case "An account with this email already exists. Please sign in.":
             return String(localized: "An account with this email already exists. Please sign in.")
         case "Please enter a valid email address.":
@@ -876,6 +893,34 @@ final class APIClient {
         try await send("auth/login", method: "POST", json: ["email": email, "password": password])
     }
 
+    // F7 Sign in with Apple (`AppleSignIn`).
+    private struct AppleEnabledResponse: Decodable {
+        let enabled: Bool
+    }
+
+    /// May the app show the Apple button? False until the server holds the owner's Apple key; a
+    /// server without the route answers 404 (an error: the caller keeps what it knew).
+    func appleSignInEnabled() async throws -> Bool {
+        let response: AppleEnabledResponse = try await send("auth/apple")
+        return response.enabled
+    }
+
+    /// Sign in, link to the account with that verified email, or create one: the server decides.
+    /// The device id and `inviteCode` matter only when an account is created (as `register`).
+    func appleSignIn(_ credential: AppleSignIn.Credential, inviteCode: String = "") async throws -> AuthResponse {
+        var body = Self.appleFields(credential)
+        body["deviceId"] = DeviceID.current
+        if !credential.name.isEmpty { body["name"] = credential.name }
+        if !inviteCode.isEmpty { body["inviteCode"] = inviteCode }
+        return try await send("auth/apple", method: "POST", json: body)
+    }
+
+    private static func appleFields(_ credential: AppleSignIn.Credential) -> [String: Any] {
+        ["identityToken": credential.identityToken,
+         "authorizationCode": credential.authorizationCode,
+         "nonce": credential.nonce]
+    }
+
     func me() async throws -> MeResponse {
         try await send("me")
     }
@@ -911,6 +956,11 @@ final class APIClient {
     /// would report a failure for a deletion that goes through.
     func deleteAccount(password: String) async throws -> OkResponse {
         try await send("account/delete", method: "POST", json: ["password": password], timeout: 120)
+    }
+
+    /// F7: the same deletion, confirmed by a fresh Sign in with Apple instead of the password.
+    func deleteAccount(apple credential: AppleSignIn.Credential) async throws -> OkResponse {
+        try await send("account/delete", method: "POST", json: ["apple": Self.appleFields(credential)], timeout: 120)
     }
 
     func verifyEmail(code: String) async throws -> OKResponse {
