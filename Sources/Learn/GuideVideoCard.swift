@@ -109,6 +109,7 @@ struct GuideVideoCard: View {
 /// The system player (its own Done button, scrubbing, AirPlay), presented by UIKit on top of
 /// whatever shows — the Learn tab or the first-run guide sheet. ✗ a SwiftUI cover here: nothing in
 /// SwiftUI has to track it. ✗ a subclass: Apple does not support subclassing AVPlayerViewController.
+@MainActor
 enum GuidePlayer {
     static func play(_ url: URL) {
         // A second tap while the first player is coming up: that player is already the top.
