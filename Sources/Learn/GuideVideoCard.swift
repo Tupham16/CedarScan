@@ -40,13 +40,14 @@ struct GuideVideoCard: View {
     var body: some View {
         if let film = video.film {
             Button {
-                GuidePlayerController.play(film)
+                GuidePlayer.play(film)
             } label: {
                 card
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.startsMediaSession)
+            .accessibilityValue(video.seconds.map { Duration.seconds($0).formatted(.units(allowed: [.minutes, .seconds], width: .wide)) } ?? "")
         }
     }
 
@@ -78,6 +79,7 @@ struct GuideVideoCard: View {
                     } placeholder: {
                         Color.clear
                     }
+                    .accessibilityHidden(true)
                 }
             }
             .clipped()
@@ -106,41 +108,43 @@ struct GuideVideoCard: View {
 
 /// The system player (its own Done button, scrubbing, AirPlay), presented by UIKit on top of
 /// whatever shows — the Learn tab or the first-run guide sheet. ✗ a SwiftUI cover here: nothing in
-/// SwiftUI has to track it. Sound plays with the silent switch on (narration; captions are burned
-/// in too); the earlier audio setup comes back on close, so the scan coach's voice is untouched.
-final class GuidePlayerController: AVPlayerViewController {
-    private var previousCategory: AVAudioSession.Category?
-    private var previousMode: AVAudioSession.Mode = .default
-    private var previousOptions: AVAudioSession.CategoryOptions = []
-
+/// SwiftUI has to track it. ✗ a subclass: Apple does not support subclassing AVPlayerViewController.
+enum GuidePlayer {
     static func play(_ url: URL) {
-        guard let top = PaymentFlow.topViewController() else { return }
-        let controller = GuidePlayerController()
+        // A second tap while the first player is coming up: that player is already the top.
+        guard let top = PaymentFlow.topViewController(), !(top is AVPlayerViewController) else { return }
+        let controller = AVPlayerViewController()
         controller.player = AVPlayer(url: url)
         controller.allowsPictureInPicturePlayback = false
         // Over, ✗ `.fullScreen`: the screen underneath stays in the window (no SwiftUI safe-area
         // reload when it comes back; the player is opaque anyway).
         controller.modalPresentationStyle = .overFullScreen
+        // Lives exactly as long as the player screen (released with it after Done / swipe down).
+        objc_setAssociatedObject(controller, &PlaybackAudio.key, PlaybackAudio(), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         top.present(controller, animated: true) { controller.player?.play() }
     }
+}
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        guard previousCategory == nil else { return }
+/// Sound plays with the silent switch on while the film is open (narration; captions are burned in
+/// too); the earlier audio setup comes back when the player screen goes away, so the scan coach's
+/// voice keeps its own rules.
+private final class PlaybackAudio {
+    static var key: UInt8 = 0
+    private let category: AVAudioSession.Category
+    private let mode: AVAudioSession.Mode
+    private let options: AVAudioSession.CategoryOptions
+
+    init() {
         let session = AVAudioSession.sharedInstance()
-        previousCategory = session.category
-        previousMode = session.mode
-        previousOptions = session.categoryOptions
+        category = session.category
+        mode = session.mode
+        options = session.categoryOptions
         try? session.setCategory(.playback, mode: .moviePlayback)
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        guard isBeingDismissed || presentingViewController == nil, let category = previousCategory else { return }
-        player?.pause()
-        previousCategory = nil
+    deinit {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(category, mode: previousMode, options: previousOptions)
+        try? session.setCategory(category, mode: mode, options: options)
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

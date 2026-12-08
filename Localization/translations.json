@@ -6725,8 +6725,8 @@
    "key": "Watch: how to scan a home",
    "translations": {
     "vi": "Xem: cách quét một căn nhà",
-    "fr": "Regarder : comment numériser un logement",
-    "de": "Ansehen: So scannen Sie ein Zuhause",
+    "fr": "Vidéo : comment numériser un logement",
+    "de": "Ansehen: So scannen Sie ein Haus",
     "cs": "Podívejte se: jak naskenovat dům",
     "sk": "Pozrite si: ako naskenovať dom",
     "es": "Mira: cómo escanear una vivienda",
@@ -6736,7 +6736,7 @@
   {
    "key": "Same tips as the guide below.",
    "translations": {
-    "vi": "Cùng các mẹo như hướng dẫn bên dưới.",
+    "vi": "Các mẹo giống hướng dẫn bên dưới.",
     "fr": "Les mêmes conseils que le guide ci-dessous.",
     "de": "Dieselben Tipps wie in der Anleitung unten.",
     "cs": "Stejné tipy jako v návodu níže.",

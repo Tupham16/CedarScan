@@ -87,7 +87,8 @@ struct LearnView: View {
                     // NavigationStack là mất nút Back và có hai thanh tiêu đề chồng nhau.
                     // Pushed: room for `CedarTabBar` (`reservedHeight`) — the guide's last tips
                     // stayed under the bar. Here, ✗ inside: `ScanGuideView` shows it in a sheet.
-                    ScanGuideContent()
+                    // The tab above already shows the film card: ✗ twice.
+                    ScanGuideContent(showsVideo: false)
                         .safeAreaPadding(.bottom, CedarTabBar.reservedHeight)
                         .navigationTitle(String(localized: "How to scan well"))
                         .navigationBarTitleDisplayMode(.inline)
