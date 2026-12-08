@@ -71,7 +71,10 @@ final class PaymentMethodsFlow: ObservableObject {
         )
         var configuration = CustomerSheet.Configuration()
         configuration.merchantDisplayName = params.merchantDisplayName ?? "Cedar247"
-        configuration.applePayEnabled = false
+        // Apple Pay row under the same rule as Pay Now (signed builds only). Stripe draws it only when
+        // the device has a Wallet card; picking it is stored on the phone only, where Pay Now keeps its
+        // Apple Pay button on top and preselects the first saved card (App Review 2.77, 04/12).
+        configuration.applePayEnabled = PaymentFlow.applePayMerchantId != nil
         let sheet = CustomerSheet(configuration: configuration, customer: adapter)
         let result = await sheet.present(from: presenter)
         if case .error = result { return .failed }
