@@ -17,27 +17,30 @@ struct LearnView: View {
         case orderFAQ
     }
 
+    @ObservedObject private var guideVideo = GuideVideo.shared
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    NavigationLink(value: Topic.scanGuide) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(String(localized: "How to scan well"))
-                                Text(String(localized: "Lighting, walking speed, stairs, and what to do when you finish."))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "viewfinder")
-                                .foregroundStyle(.tint)
-                        }
-                        .padding(.vertical, 2)
+                // F12: the film's card on top of "Scanning" (mockup 85), its own section so it stays
+                // a separate card; no film on the server = no section, the header stays on the row.
+                if guideVideo.film != nil {
+                    Section {
+                        GuideVideoCard()
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        Text(String(localized: "Scanning"))
                     }
-                    .listRowBackground(Theme.card)
-                } header: {
-                    Text(String(localized: "Scanning"))
+                    .listSectionSpacing(.compact)
+                    Section { scanGuideRow }
+                } else {
+                    Section {
+                        scanGuideRow
+                    } header: {
+                        Text(String(localized: "Scanning"))
+                    }
                 }
                 // Mục thứ hai, TÁCH SECTION RIÊNG chứ ✗ nối vào Section "Quét": hai mục nói về hai
                 // việc khác hẳn nhau (cầm máy đi quét · trả tiền và nhận hàng), và khách vào đây
@@ -71,6 +74,12 @@ struct LearnView: View {
             .fogScreen()
             .tabRootBarRoom()
             .navigationTitle(String(localized: "Learn"))
+            // A tab root's `.task` runs once per launch (trap #5): a failed first ask is retried
+            // when the app comes back to the front.
+            .task { await guideVideo.load() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await guideVideo.load() } }
+            }
             .navigationDestination(for: Topic.self) { topic in
                 switch topic {
                 case .scanGuide:
@@ -89,5 +98,23 @@ struct LearnView: View {
                 }
             }
         }
+    }
+
+    private var scanGuideRow: some View {
+        NavigationLink(value: Topic.scanGuide) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "How to scan well"))
+                    Text(String(localized: "Lighting, walking speed, stairs, and what to do when you finish."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "viewfinder")
+                    .foregroundStyle(.tint)
+            }
+            .padding(.vertical, 2)
+        }
+        .listRowBackground(Theme.card)
     }
 }

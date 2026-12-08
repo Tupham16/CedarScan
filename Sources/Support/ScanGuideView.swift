@@ -54,6 +54,8 @@ struct ScanGuideContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                // F12 (mockup 85): draws nothing while the server has no film.
+                GuideVideoCard()
                 beforeSection
                 whileSection
                 floorsSection
@@ -64,6 +66,7 @@ struct ScanGuideContent: View {
             .padding(.vertical, 20)
         }
         .fogScreen()
+        .task { await GuideVideo.shared.load() }
     }
 
     // Tách từng mục thành computed property riêng — CI từng timeout type-check với

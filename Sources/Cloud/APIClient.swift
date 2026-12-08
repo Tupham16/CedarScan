@@ -1013,6 +1013,11 @@ final class APIClient {
         await storeScanQuality(response.scanQuality)
     }
 
+    /// F12: the scan-guide film's address (public route, no device identifier).
+    func guideVideo() async throws -> GuideVideoResponse {
+        try await send("guide-video", timeout: 15)
+    }
+
     /// Server có thể tinh chỉnh ngưỡng Accuracy Suite — cache lại cho lần quét sau.
     /// Server KHÔNG có override (null) → về mặc định, để xóa AppSetting là hồi phục được.
     /// Written on MAIN (2.73): scan start reads `current` on main, and since 2.73 this also

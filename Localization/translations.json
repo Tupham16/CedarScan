@@ -6720,6 +6720,30 @@
     "es": "No salgas de CedarScan hasta que termine.",
     "nl": "Houd CedarScan open tot het klaar is."
    }
+  },
+  {
+   "key": "Watch: how to scan a home",
+   "translations": {
+    "vi": "Xem: cách quét một căn nhà",
+    "fr": "Regarder : comment numériser un logement",
+    "de": "Ansehen: So scannen Sie ein Zuhause",
+    "cs": "Podívejte se: jak naskenovat dům",
+    "sk": "Pozrite si: ako naskenovať dom",
+    "es": "Mira: cómo escanear una vivienda",
+    "nl": "Bekijk: zo scan je een woning"
+   }
+  },
+  {
+   "key": "Same tips as the guide below.",
+   "translations": {
+    "vi": "Cùng các mẹo như hướng dẫn bên dưới.",
+    "fr": "Les mêmes conseils que le guide ci-dessous.",
+    "de": "Dieselben Tipps wie in der Anleitung unten.",
+    "cs": "Stejné tipy jako v návodu níže.",
+    "sk": "Rovnaké tipy ako v návode nižšie.",
+    "es": "Los mismos consejos que la guía de abajo.",
+    "nl": "Dezelfde tips als in de handleiding hieronder."
+   }
   }
  ],
  "infoplist": {
