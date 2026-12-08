@@ -4249,6 +4249,18 @@
    }
   },
   {
+   "key": "Apple Pay is offered when you pay an order.",
+   "translations": {
+    "vi": "Có thể trả bằng Apple Pay khi thanh toán đơn hàng.",
+    "fr": "Apple Pay est offert lorsque vous payez une commande.",
+    "de": "Apple Pay wird beim Bezahlen einer Bestellung angeboten.",
+    "cs": "Apple Pay je k dispozici při placení objednávky.",
+    "sk": "Apple Pay je k dispozícii pri platení objednávky.",
+    "es": "Apple Pay está disponible al pagar un pedido.",
+    "nl": "Apple Pay wordt aangeboden wanneer je een bestelling betaalt."
+   }
+  },
+  {
    "key": "Cancelled",
    "translations": {
     "vi": "Đã hủy",

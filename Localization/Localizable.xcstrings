@@ -2780,6 +2780,53 @@
         }
       }
     },
+    "Apple Pay is offered when you pay an order.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay je k dispozici při placení objednávky."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay wird beim Bezahlen einer Bestellung angeboten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay está disponible al pagar un pedido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay est offert lorsque vous payez une commande."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay wordt aangeboden wanneer je een bestelling betaalt."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay je k dispozícii pri platení objednávky."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có thể trả bằng Apple Pay khi thanh toán đơn hàng."
+          }
+        }
+      }
+    },
     "Around 10 minutes per scan is the sweet spot. Bigger homes take longer and that is fine — just know the phone gets hotter and colour is captured less often as a scan drags on.": {
       "extractionState": "manual",
       "localizations": {
