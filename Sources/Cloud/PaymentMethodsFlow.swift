@@ -7,8 +7,8 @@ import UIKit
 /// `openPaymentMethods` / `createSetupIntentFor` in `src/lib/stripe-payments.ts`.
 ///
 /// Same Stripe customer and same ephemeral-key integration as `PaymentFlow`, so a card saved here
-/// is offered by Pay Now, and the default picked here is the one Pay Now preselects (both read
-/// Stripe's local "last selected" store for that customer id).
+/// is offered by Pay Now, and a card picked here as default is the one Pay Now preselects (both read
+/// Stripe's local "last selected" store for that customer id; Apple Pay picked here is not preselected).
 @MainActor
 final class PaymentMethodsFlow: ObservableObject {
     static let shared = PaymentMethodsFlow()
