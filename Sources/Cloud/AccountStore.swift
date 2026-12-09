@@ -165,6 +165,15 @@ final class AccountStore: ObservableObject {
         team = me.team
     }
 
+    /// F7: `appleLinked` only, for "Delete account" (it is not stored on the phone). As
+    /// `refreshTeam`: ✗ a sign-out on a 401, and an answer for another account is dropped.
+    func refreshAppleLinked() async {
+        guard let asked = customer?.id, APIClient.shared.token != nil,
+              let me = try? await APIClient.shared.me(),
+              customer?.id == asked, me.customer.id == asked else { return }
+        appleLinked = me.appleLinked == true
+    }
+
     /// Every sign-out passes here (Account tab, verify screen, account deletion, a 401 in `refresh`).
     func signOut() {
         // Before the session goes (plan: unregister first); this phone stops getting its pushes.

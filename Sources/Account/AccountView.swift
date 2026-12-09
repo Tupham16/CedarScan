@@ -402,7 +402,9 @@ struct DeleteAccountView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-                if !confirmsWithApple || offersPassword {
+                // `!password.isEmpty`: a field that holds text never disappears (the refresh below can
+                // turn `confirmsWithApple` on while the customer is typing; a typed password is used).
+                if !confirmsWithApple || offersPassword || !password.isEmpty {
                     Section {
                         SecureField(String(localized: "Enter your password to confirm"), text: $password)
                             .textContentType(.password)
@@ -438,7 +440,7 @@ struct DeleteAccountView: View {
             .fogScreen()
             // `appleLinked` is not stored: ask again here, so an account made with Apple is not
             // shown a password field after a launch whose refresh failed.
-            .task { await account.refresh() }
+            .task { await account.refreshAppleLinked() }
             .navigationTitle(String(localized: "Delete account"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
