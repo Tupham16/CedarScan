@@ -37,6 +37,10 @@ final class AccountStore: ObservableObject {
     /// Server says the Account tab may show "Invite a friend" (F8, `GET me` → `referral`). Not
     /// stored, same as `paymentMethodsAvailable`.
     @Published private(set) var referralAvailable = false
+    /// F7: this account is linked to an Apple id (`GET me` → `appleLinked`, or it just signed in with
+    /// Apple): "Delete account" is then confirmed with Apple (an account made with Apple has no
+    /// password). Not stored, same as the flags above.
+    @Published private(set) var appleLinked = false
     var needsVerification: Bool { customer != nil && !emailVerified }
 
     init() {
@@ -97,6 +101,7 @@ final class AccountStore: ObservableObject {
             myBrandAvailable = me.myBrand == true
             team = me.team
             referralAvailable = me.referral == true
+            appleLinked = me.appleLinked == true
         } catch let error as APIError where error.statusCode == 401 {
             signOut()
         } catch {
@@ -112,6 +117,15 @@ final class AccountStore: ObservableObject {
     func login(email: String, password: String) async throws {
         let result = try await APIClient.shared.login(email: email, password: password)
         apply(result)
+    }
+
+    /// F7 (`AppleSignIn`): sign in, link or create — the server decides which (`POST auth/apple`).
+    func signInWithApple(_ credential: AppleSignIn.Credential, inviteCode: String = "") async throws {
+        let result = try await APIClient.shared.appleSignIn(credential, inviteCode: inviteCode)
+        // The server holds the name now.
+        AppleSignIn.forgetName(credential.user)
+        apply(result)
+        appleLinked = true
     }
 
     /// The server refused saved payment methods (`in_app_disabled`): hide the row until next refresh.
@@ -151,6 +165,15 @@ final class AccountStore: ObservableObject {
         team = me.team
     }
 
+    /// F7: `appleLinked` only, for "Delete account" (it is not stored on the phone). As
+    /// `refreshTeam`: ✗ a sign-out on a 401, and an answer for another account is dropped.
+    func refreshAppleLinked() async {
+        guard let asked = customer?.id, APIClient.shared.token != nil,
+              let me = try? await APIClient.shared.me(),
+              customer?.id == asked, me.customer.id == asked else { return }
+        appleLinked = me.appleLinked == true
+    }
+
     /// Every sign-out passes here (Account tab, verify screen, account deletion, a 401 in `refresh`).
     func signOut() {
         // Before the session goes (plan: unregister first); this phone stops getting its pushes.
@@ -171,6 +194,7 @@ final class AccountStore: ObservableObject {
         myBrandAvailable = false
         team = nil
         referralAvailable = false
+        appleLinked = false
         // Link remembers the customer on this phone; the next account must not inherit it.
         PaymentSheet.resetCustomer()
         // Which team messages were shown / left open, per order.

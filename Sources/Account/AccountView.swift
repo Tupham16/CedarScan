@@ -1,3 +1,4 @@
+import AuthenticationServices
 import PassKit
 import SwiftUI
 
@@ -359,9 +360,10 @@ struct AccountView: View {
     }
 }
 
-/// Xóa tài khoản (yêu cầu App Store): xác nhận bằng mật khẩu.
+/// Xóa tài khoản (yêu cầu App Store): xác nhận bằng mật khẩu — or, F7, with Apple.
 struct DeleteAccountView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.authorizationController) private var authorizationController
     @EnvironmentObject private var account: AccountStore
     /// Orders v2 B: after the deletion the account's unpaid orders are cancelled server-side.
     @EnvironmentObject private var store: ScanStore
@@ -369,6 +371,13 @@ struct DeleteAccountView: View {
     @State private var password = ""
     @State private var isBusy = false
     @State private var errorMessage: String?
+
+    /// F7: an account linked to Apple confirms with the Apple sheet instead of a password (an
+    /// account made with Apple has none) — on a build that can show that sheet.
+    private var confirmsWithApple: Bool { account.appleLinked && AppleSignIn.builtIn }
+    /// The Apple confirmation failed (another Apple Account on this iPhone, none signed in…): the
+    /// password is offered too — a linked account that has one must not be stuck here.
+    @State private var offersPassword = false
 
     var body: some View {
         NavigationStack {
@@ -403,10 +412,14 @@ struct DeleteAccountView: View {
                     }
                     .listRowBackground(Theme.card)
                 }
-                Section {
-                    SecureField(String(localized: "Enter your password to confirm"), text: $password)
-                        .textContentType(.password)
-                        .listRowBackground(Theme.card)
+                // `!password.isEmpty`: a field that holds text never disappears (the refresh below can
+                // turn `confirmsWithApple` on while the customer is typing; a typed password is used).
+                if !confirmsWithApple || offersPassword || !password.isEmpty {
+                    Section {
+                        SecureField(String(localized: "Enter your password to confirm"), text: $password)
+                            .textContentType(.password)
+                            .listRowBackground(Theme.card)
+                    }
                 }
                 if let errorMessage {
                     Section {
@@ -430,11 +443,14 @@ struct DeleteAccountView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .disabled(isBusy || password.isEmpty)
+                    .disabled(isBusy || (!confirmsWithApple && password.isEmpty))
                     .listRowBackground(Theme.card)
                 }
             }
             .fogScreen()
+            // `appleLinked` is not stored: ask again here, so an account made with Apple is not
+            // shown a password field after a launch whose refresh failed.
+            .task { await account.refreshAppleLinked() }
             .navigationTitle(String(localized: "Delete account"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -448,15 +464,28 @@ struct DeleteAccountView: View {
     private func submit() {
         isBusy = true
         errorMessage = nil
-        // N8 (2.79): scan files still uploading in the background (an order cancelled mid-upload
-        // keeps transferring) stop BEFORE the request (awaited) — one finishing after the server
-        // removed this account's files would land on our storage again. Refused (wrong password):
-        // the journal stays, a later order resumes; done: `signOut` clears it.
-        let stopping = BackgroundUploads.shared.cancelTransfers()
         Task {
-            await stopping.value
+            // F7: the Apple sheet first — closing it leaves everything as it was (✗ uploads
+            // stopped for a deletion that is not coming).
+            var apple: AppleSignIn.Credential?
+            if confirmsWithApple, password.isEmpty {
+                apple = await appleConfirmation()
+                if apple == nil {
+                    isBusy = false
+                    return
+                }
+            }
+            // N8 (2.79): scan files still uploading in the background (an order cancelled mid-upload
+            // keeps transferring) stop BEFORE the request (awaited) — one finishing after the server
+            // removed this account's files would land on our storage again. Refused (wrong password):
+            // the journal stays, a later order resumes; done: `signOut` clears it.
+            await BackgroundUploads.shared.cancelTransfers().value
             do {
-                _ = try await APIClient.shared.deleteAccount(password: password)
+                if let apple {
+                    _ = try await APIClient.shared.deleteAccount(apple: apple)
+                } else {
+                    _ = try await APIClient.shared.deleteAccount(password: password)
+                }
                 // Its unpaid orders were cancelled and their list is gone for good: ✗ leave
                 // "Awaiting payment" on its scans (`ScanStore.forgetAwaitingOrders`).
                 store.forgetAwaitingOrders()
@@ -464,8 +493,28 @@ struct DeleteAccountView: View {
                 account.signOut()
             } catch {
                 errorMessage = error.localizedDescription
+                if apple != nil { offersPassword = true }
             }
             isBusy = false
         }
+    }
+
+    /// The Apple sheet (Face ID / passcode) for the linked Apple id. nil = not confirmed: the sheet
+    /// was closed (nothing shown), or it failed (`errorMessage` says so).
+    private func appleConfirmation() async -> AppleSignIn.Credential? {
+        let nonce = AppleSignIn.newNonce()
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        AppleSignIn.configure(request, nonce: nonce, scopes: [])
+        do {
+            if case .appleID(let apple) = try await authorizationController.performRequest(request),
+               let credential = AppleSignIn.credential(from: apple, nonce: nonce) {
+                return credential
+            }
+        } catch {
+            if AppleSignIn.isCancel(error) { return nil }
+        }
+        errorMessage = String(localized: "Couldn't sign in with Apple. Please try again.")
+        offersPassword = true
+        return nil
     }
 }

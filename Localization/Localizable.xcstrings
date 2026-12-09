@@ -2639,6 +2639,53 @@
         }
       }
     },
+    "An account with this email already exists. Sign in with your email and password, or tap \"Forgot password?\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Účet s tímto e-mailem už existuje. Přihlaste se e-mailem a heslem, nebo klepněte na \"Zapomněli jste heslo?\"."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melden Sie sich mit E-Mail-Adresse und Passwort an oder tippen Sie auf \"Passwort vergessen?\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe una cuenta con este correo. Inicia sesión con tu correo y tu contraseña, o toca \"¿Olvidaste tu contraseña?\"."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un compte existe déjà avec ce courriel. Connectez-vous avec votre courriel et votre mot de passe, ou touchez \"Mot de passe oublié?\"."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er bestaat al een account met dit e-mailadres. Log in met je e-mailadres en wachtwoord, of tik op \"Wachtwoord vergeten?\"."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Účet s týmto e-mailom už existuje. Prihláste sa e-mailom a heslom alebo klepnite na \"Zabudli ste heslo?\"."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email này đã có tài khoản. Hãy đăng nhập bằng email và mật khẩu, hoặc chạm \"Quên mật khẩu?\"."
+          }
+        }
+      }
+    },
     "An order awaiting payment: open it in the Orders tab and tap \"Cancel order\" — nothing is charged and its scans go back to \"New\". Any other order: write to %@ with your order number and we will sort it out. The full terms are in the Account tab, under Legal & Privacy.": {
       "extractionState": "manual",
       "localizations": {
@@ -2823,6 +2870,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "Có thể trả bằng Apple Pay khi thanh toán đơn hàng."
+          }
+        }
+      }
+    },
+    "Apple didn't share a verified email address. Please sign up with your email instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple nesdělil ověřenou e-mailovou adresu. Vytvořte si prosím účet pomocí e-mailu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hat keine bestätigte E-Mail-Adresse übermittelt. Bitte erstellen Sie Ihr Konto mit Ihrer E-Mail-Adresse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple no compartió ninguna dirección de correo verificada. Crea tu cuenta con tu correo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple n'a pas transmis d'adresse courriel vérifiée. Veuillez créer votre compte avec votre courriel."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple heeft geen geverifieerd e-mailadres doorgegeven. Maak je account aan met je e-mailadres."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple neposkytol overenú e-mailovú adresu. Vytvorte si, prosím, účet pomocou e-mailu."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple không gửi địa chỉ email đã xác minh. Vui lòng tạo tài khoản bằng email."
           }
         }
       }
@@ -5502,6 +5596,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không tải được dữ liệu mới — đang hiện dữ liệu cũ."
+          }
+        }
+      }
+    },
+    "Couldn't sign in with Apple. Please try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení přes Apple se nezdařilo. Zkuste to prosím znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit Apple hat nicht geklappt. Bitte versuchen Sie es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar sesión con Apple. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion avec Apple impossible. Veuillez réessayer."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen met Apple is niet gelukt. Probeer het opnieuw."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie cez Apple sa nepodarilo. Skúste to, prosím, znova."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đăng nhập được bằng Apple. Vui lòng thử lại."
           }
         }
       }
@@ -19230,6 +19371,53 @@
         }
       }
     },
+    "Sign in with Apple isn't available right now. Please try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení přes Apple teď není dostupné. Zkuste to prosím později."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit Apple ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión con Apple no está disponible ahora. Inténtalo más tarde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion avec Apple n'est pas disponible pour le moment. Veuillez réessayer plus tard."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen met Apple is nu niet beschikbaar. Probeer het later opnieuw."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie cez Apple teraz nie je dostupné. Skúste to, prosím, neskôr."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện chưa dùng được Đăng nhập bằng Apple. Vui lòng thử lại sau."
+          }
+        }
+      }
+    },
     "Sign in with your new password. Other devices were signed out for safety.": {
       "extractionState": "manual",
       "localizations": {
@@ -20730,6 +20918,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chúng chưa được thanh toán nên bạn không mất tiền."
+          }
+        }
+      }
+    },
+    "This Apple Account isn't the one linked to your Cedar247 account.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento účet Apple není propojený s vaším účtem Cedar247."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Apple Account ist nicht mit Ihrem Cedar247-Konto verknüpft."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta de Apple no es la vinculada a tu cuenta de Cedar247."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce compte Apple n'est pas celui associé à votre compte Cedar247."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit Apple Account is niet gekoppeld aan je Cedar247-account."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento účet Apple nie je prepojený s vaším účtom Cedar247."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản Apple này không phải tài khoản đã liên kết với tài khoản Cedar247 của bạn."
           }
         }
       }
@@ -26276,6 +26511,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "vd Guest Room"
+          }
+        }
+      }
+    },
+    "or": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nebo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ou"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alebo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoặc"
           }
         }
       }

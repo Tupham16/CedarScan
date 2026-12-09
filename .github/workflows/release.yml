@@ -135,6 +135,33 @@ jobs:
             Sources/CedarScan.entitlements
           plutil -p Sources/CedarScan.entitlements
 
+      # Sign in with Apple (F7). OFF until the repo VARIABLE APPLE_SIGN_IN is 1 — set it once the
+      # server holds the owner's Apple key (GET https://app.cedar247.com/api/app/v1/auth/apple says
+      # enabled), so no App Store build carries a sign-in that cannot work yet (guideline 2.5.19,
+      # handoff trap #53). Unset = signing as before, Info.plist CedarAppleSignIn empty, the app
+      # shows no Apple button. build.yml is unsigned: an AltStore build never offers it.
+      - name: Sign in with Apple entitlement
+        env:
+          APPLE_SIGN_IN: ${{ vars.APPLE_SIGN_IN }}
+        run: |
+          if [ -z "$APPLE_SIGN_IN" ]; then
+            echo "Sign in with Apple: off (repo variable APPLE_SIGN_IN not set)"
+            exit 0
+          fi
+          if [ "$APPLE_SIGN_IN" != "1" ]; then
+            echo "::error::APPLE_SIGN_IN must be 1 or unset"; exit 1
+          fi
+          # The server must hold the key NOW: a build with the entitlement whose button the server
+          # keeps hidden is a dormant feature (2.5.19).
+          if ! curl -fsS --retry 3 --max-time 20 https://app.cedar247.com/api/app/v1/auth/apple | grep -q '"enabled":true'; then
+            echo "::error::APPLE_SIGN_IN is 1 but the server does not answer enabled:true (key not installed?)"; exit 1
+          fi
+          /usr/libexec/PlistBuddy \
+            -c "Add :com.apple.developer.applesignin array" \
+            -c "Add :com.apple.developer.applesignin:0 string Default" \
+            Sources/CedarScan.entitlements
+          plutil -p Sources/CedarScan.entitlements
+
       # App Store builds only (2.79); build.yml stays unsigned, so the AltStore build carries neither.
       # - Increased Memory Limit (T2): a long scan's save peaks near iOS's default app memory limit.
       # - Associated Domains `webcredentials:` (C9): Password AutoFill offers / saves the
@@ -194,6 +221,7 @@ jobs:
       - name: Archive (ký số)
         env:
           APPLE_PAY_MERCHANT_ID: ${{ vars.APPLE_PAY_MERCHANT_ID }}
+          APPLE_SIGN_IN: ${{ vars.APPLE_SIGN_IN }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -212,6 +240,7 @@ jobs:
             CODE_SIGN_STYLE=Automatic \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CEDAR_APPLE_PAY_MERCHANT_ID="$APPLE_PAY_MERCHANT_ID" \
+            CEDAR_APPLE_SIGN_IN="$APPLE_SIGN_IN" \
             SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
             CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
@@ -317,10 +346,12 @@ jobs:
 
       # Push notifications (2.61): the signed app must carry aps-environment = production (the
       # export rewrites project.yml's `development`), or no TestFlight/App Store phone gets a token.
-      # Also Apple Pay (only with its repo variable) and the two App Store entitlements of 2.79.
+      # Also Apple Pay and Sign in with Apple (each only with its repo variable) and the two App
+      # Store entitlements of 2.79.
       - name: Kiểm entitlements
         env:
           APPLE_PAY_MERCHANT_ID: ${{ vars.APPLE_PAY_MERCHANT_ID }}
+          APPLE_SIGN_IN: ${{ vars.APPLE_SIGN_IN }}
         run: |
           IPA=$(ls build/export/*.ipa | head -1)
           rm -rf build/ipa-check && mkdir -p build/ipa-check
@@ -347,6 +378,18 @@ jobs:
               sys.exit(1)
           if not want and (got or key):
               print("::error::Apple Pay present although APPLE_PAY_MERCHANT_ID is unset")
+              sys.exit(1)
+          # Sign in with Apple: entitlement and Info.plist key must agree with the repo variable.
+          siwa_want = os.environ.get("APPLE_SIGN_IN", "") == "1"
+          siwa = ents.get("com.apple.developer.applesignin")
+          siwa_key = info.get("CedarAppleSignIn")
+          print("applesignin              :", siwa)
+          print("CedarAppleSignIn         :", repr(siwa_key))
+          if siwa_want and (siwa != ["Default"] or siwa_key != "1"):
+              print("::error::Sign in with Apple entitlement/key do not match APPLE_SIGN_IN")
+              sys.exit(1)
+          if not siwa_want and (siwa or siwa_key):
+              print("::error::Sign in with Apple present although APPLE_SIGN_IN is unset")
               sys.exit(1)
           mem = ents.get("com.apple.developer.kernel.increased-memory-limit")
           dom = ents.get("com.apple.developer.associated-domains")
