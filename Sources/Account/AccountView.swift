@@ -1,3 +1,4 @@
+import PassKit
 import SwiftUI
 
 struct AccountView: View {
@@ -73,6 +74,15 @@ struct AccountView: View {
                             Section {
                                 paymentMethodsRow
                                     .listRowBackground(Theme.card)
+                            } footer: {
+                                // Mockup applepay A (owner 08/12): App Review 2.77 looked here for Apple
+                                // Pay. Signed builds only, as Pay Now; no Wallet-card check, so a device
+                                // without a card (where Stripe draws no Apple Pay row) still reads it.
+                                if PaymentFlow.applePayMerchantId != nil, PKPaymentAuthorizationController.canMakePayments() {
+                                    // WrappedText: German at xxxLarge cut its last line (plan §4b #6).
+                                    WrappedText(String(localized: "Apple Pay is offered when you pay an order."),
+                                                style: .footnote, color: .secondaryLabel)
+                                }
                             }
                         }
                         // F6 (2.79, mockup 86): other addresses that also get the download links.

@@ -7,8 +7,8 @@ import UIKit
 /// `openPaymentMethods` / `createSetupIntentFor` in `src/lib/stripe-payments.ts`.
 ///
 /// Same Stripe customer and same ephemeral-key integration as `PaymentFlow`, so a card saved here
-/// is offered by Pay Now, and the default picked here is the one Pay Now preselects (both read
-/// Stripe's local "last selected" store for that customer id).
+/// is offered by Pay Now, and a card picked here as default is the one Pay Now preselects (both read
+/// Stripe's local "last selected" store for that customer id; Apple Pay picked here is not preselected).
 @MainActor
 final class PaymentMethodsFlow: ObservableObject {
     static let shared = PaymentMethodsFlow()
@@ -71,7 +71,10 @@ final class PaymentMethodsFlow: ObservableObject {
         )
         var configuration = CustomerSheet.Configuration()
         configuration.merchantDisplayName = params.merchantDisplayName ?? "Cedar247"
-        configuration.applePayEnabled = false
+        // Apple Pay row under the same rule as Pay Now (signed builds only). Stripe draws it only when
+        // the device has a Wallet card; picking it is stored on the phone only, where Pay Now keeps its
+        // Apple Pay button on top and preselects the first saved card (App Review 2.77, 04/12).
+        configuration.applePayEnabled = PaymentFlow.applePayMerchantId != nil
         let sheet = CustomerSheet(configuration: configuration, customer: adapter)
         let result = await sheet.present(from: presenter)
         if case .error = result { return .failed }
