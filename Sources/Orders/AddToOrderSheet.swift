@@ -89,7 +89,7 @@ struct AddToOrderSheet: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 9)
                         }
-                        .buttonStyle(FogTint(radius: 12))
+                        .buttonStyle(FogTint())
                     }
                     .padding(24)
                 } else {
@@ -566,7 +566,7 @@ struct AddToOrderSheet: View {
             }
             // `busy`: blue at 62% with a white spinner while its card sheet is prepared (mockup 19).
             .buttonStyle(FogPrimary(busy: paymentBusy(created.orderId)))
-            .tint(.white)
+            .tint(Theme.onAccent)
         } else if created != nil {
             // Awaiting payment with no pay link: cannot happen today (the server always gives one).
             Text(String(localized: "We will email you a payment link shortly."))
@@ -579,7 +579,7 @@ struct AddToOrderSheet: View {
             } label: {
                 if busy {
                     ProgressView()
-                        .tint(.white)
+                        .tint(Theme.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                 } else {

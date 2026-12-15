@@ -46,7 +46,7 @@ struct VerifyEmailView: View {
                 submit()
             } label: {
                 Group {
-                    if isBusy { ProgressView().tint(.white) }
+                    if isBusy { ProgressView().tint(Theme.onAccent) }
                     else { Text(String(localized: "Verify")) }
                 }
                 .font(.headline)

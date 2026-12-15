@@ -459,6 +459,7 @@ struct MeshScanFlowView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "stop.fill")
+                    .foregroundStyle(Color(uiColor: .systemRed))
                     .accessibilityHidden(true)
                 // One line, shrinks instead of wrapping (a wrapped Text can be cut like the
                 // legend, trap #44: fr "Arrêter et enregistrer" at AX1).
@@ -471,7 +472,11 @@ struct MeshScanFlowView: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 56)
         }
-        .buttonStyle(FogPrimary(radius: 28))
+        .buttonStyle(FogPrimary())
+        // Ink: black with a white label in both modes (the camera is behind it), âœ— the light pill
+        // of dark mode.
+        .environment(\.colorScheme, .light)
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1).allowsHitTesting(false))
         // Composited so only the pill casts the shadow, not the label.
         .compositingGroup()
         .shadow(color: .black.opacity(0.35), radius: 12, y: 10)

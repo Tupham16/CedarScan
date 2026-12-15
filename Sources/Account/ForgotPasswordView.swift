@@ -75,7 +75,7 @@ struct ForgotPasswordView: View {
                         } label: {
                             HStack {
                                 if isBusy {
-                                    ProgressView().tint(.white)
+                                    ProgressView().tint(Theme.onAccent)
                                 } else {
                                     Text(step == 0
                                          ? String(localized: "Send code")

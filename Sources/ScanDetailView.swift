@@ -702,7 +702,7 @@ struct ScanDetailView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             }
-            .buttonStyle(FogTint(radius: 12))
+            .buttonStyle(FogTint())
             .padding(.horizontal)
         }
     }
@@ -1340,7 +1340,7 @@ struct OrderSheet: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 9)
                         }
-                        .buttonStyle(FogTint(radius: 12))
+                        .buttonStyle(FogTint())
                     }
                     .padding(24)
                 } else {
@@ -1946,7 +1946,7 @@ struct OrderSheet: View {
             } label: {
                 HStack {
                     if isBusy {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(Theme.onAccent)
                         if let busyLabel {
                             Text(busyLabel).font(.subheadline)
                         }

@@ -348,7 +348,7 @@ struct ScanAddressView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         // Radius above half the height = capsule at every text size.
-        .buttonStyle(FogTint(radius: 100))
+        .buttonStyle(FogTint())
         .disabled(locator.state == .working)
         // Separator under this row starts at the row edge, not at the centred label.
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }

@@ -71,7 +71,7 @@ struct TeamView: View {
                     .font(.subheadline.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onAccent)
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.accentFill))
                     .accessibilityHidden(true)

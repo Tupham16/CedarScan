@@ -335,7 +335,7 @@ struct OrdersView: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 9)
                 }
-                .buttonStyle(FogTint(radius: 12))
+                .buttonStyle(FogTint())
                 // This screen now stays during the reload: grey = it is trying.
                 .disabled(isLoading)
             } else {
@@ -485,7 +485,7 @@ struct OrdersView: View {
             if let errorMessage {
                 Section {
                     RefreshFailedNote { Task { await load() } }
-                        .fogCardRow(trailing: 32)
+                        .fogCardRow()
                 }
                 .listSectionSeparator(.hidden)
             }
@@ -498,7 +498,7 @@ struct OrdersView: View {
             }
             ForEach(filteredOrders) { order in
                 orderRow(order)
-                    .fogCardRow(trailing: 28, edge: StatusBadge.kind(order.status).edge)
+                    .fogCardRow()
             }
             }
             .listStyle(.plain)

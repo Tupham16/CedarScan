@@ -557,7 +557,7 @@ struct HomeView: View {
                 Section {
                     ForEach(visibleProjects) { project in
                         projectRow(project)
-                            .fogCardRow(edge: Theme.homeEdge)
+                            .fogCardRow()
                     }
                 } header: {
                     sectionHeader(String(localized: "Properties"))

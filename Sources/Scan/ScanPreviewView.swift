@@ -98,7 +98,7 @@ struct ScanPreviewView: View {
 
     private var header: some View {
         VStack(spacing: 4) {
-            // Fog: `ok` pill, small tick close to the text (mockup).
+            // Ink: tick + text in the `ok` colour, no pill (mockup V5).
             HStack(spacing: 5) {
                 Image(systemName: "checkmark")
                     .font(.caption2.weight(.bold))
@@ -107,10 +107,7 @@ struct ScanPreviewView: View {
                     .font(.footnote.weight(.semibold))
             }
             .foregroundStyle(Theme.Badge.ok.fg)
-            .padding(.leading, 8)
-            .padding(.trailing, 11)
             .padding(.vertical, 4)
-            .background(Theme.Badge.ok.bg, in: Capsule())
             // Địa chỉ là thứ khách cần đối chiếu nhất ("mình vừa quét đúng căn chưa?") nên nó là
             // dòng TO. Thiếu địa chỉ thì tên bản quét lên thay — không bao giờ để tiêu đề rỗng.
             Text(addressName ?? scanName)

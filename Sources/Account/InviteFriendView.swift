@@ -47,7 +47,7 @@ struct InviteFriendView: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 9)
                         }
-                        .buttonStyle(FogTint(radius: 12))
+                        .buttonStyle(FogTint())
                     }
                 } else {
                     ProgressView()

@@ -345,8 +345,8 @@ struct OrderDetailView: View {
             }
             // `busy`: while THIS order's sheet is prepared / settled the button stays blue at 62%
             // with a white spinner (mockup 19); on the grey disabled fill a white spinner vanished.
-            .buttonStyle(FogPrimary(radius: 12, busy: paymentBusy(order)))
-            .tint(.white) // loading spinner on the blue fill
+            .buttonStyle(FogPrimary(busy: paymentBusy(order)))
+            .tint(Theme.onAccent) // loading spinner on the solid fill
             // Not while a cancel runs: the sheet would be refused (`cancel_in_progress`) anyway.
             .disabled(cancelling(order))
         }
@@ -390,7 +390,7 @@ struct OrderDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(FogTint(radius: 12))
+                .buttonStyle(FogTint())
             }
         }
     }
@@ -480,7 +480,7 @@ struct OrderDetailView: View {
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(FogTint(radius: 12))
+            .buttonStyle(FogTint())
         }
     }
 

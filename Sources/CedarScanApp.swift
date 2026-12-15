@@ -112,9 +112,8 @@ struct RootView: View {
         // hiện, đặt ở một chỗ không đủ) và thay bằng `CedarTabBar` gắn qua `safeAreaInset`.
         //
         // Vì sao safeAreaInset chứ không phải overlay: inset RÚT NGẮN vùng an toàn của nội dung
-        // trong TabView, nên danh sách cuộn hết cỡ vẫn dừng TRÊN khung của thanh — lưu ý từ
-        // 2026-07-29 khung đó có dải trong suốt 28pt phía trên divider cho nút SCAN nhô lên
-        // (xem `CedarTabBar.totalHeight`), tức điểm dừng cuộn cách đường kẻ 28pt chứ không sát.
+        // trong TabView, nên danh sách cuộn hết cỡ vẫn dừng TRÊN khung của thanh (Ink, 2.80: a
+        // floating pill with a small transparent gap around it, see `CedarTabBar.totalHeight`).
         // Overlay thì thanh đè lên dòng cuối cùng và không ai chạm được nó.
         // 🔴 Measured 30/09 (2.71, iOS 26 SDK build, iOS 26.2 + 18 runtimes): the inset does NOT
         // reach the tab ROOTS either (cause unknown) — each root scroll view reserves the bar

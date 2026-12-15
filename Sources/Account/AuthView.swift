@@ -92,7 +92,7 @@ struct AuthView: View {
             } label: {
                 Group {
                     if isBusy {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(Theme.onAccent)
                     } else {
                         Text(isRegistering
                              ? String(localized: "Create account")

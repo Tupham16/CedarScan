@@ -1,54 +1,60 @@
 import SwiftUI
 import UIKit
 
-/// "Apple Fog" color tokens, light / dark.
+/// "Ink" color tokens (V5 redesign, 2.80), light / dark: black and white, Cedar blue only as the
+/// accent. Values = `PAL` in the mockup generator. Names kept from "Apple Fog" (2.37) so the call
+/// sites stay.
 enum Theme {
-    static let bg = hex(0xF4F5F7, 0x0E1116)
-    static let card = hex(0xFFFFFF, 0x171B22)
-    /// 1px card border (used instead of drop shadows).
-    static let hairline = dyn(UIColor(white: 0, alpha: 0.06), UIColor(white: 1, alpha: 0.08))
-    /// Outline button border.
-    static let ghostBorder = dyn(UIColor(white: 0, alpha: 0.10), UIColor(white: 1, alpha: 0.14))
+    static let bg = hex(0xFFFFFF, 0x000000)
+    /// Rows and fields sit on the screen background, ruled by `hairline` (Ink has no cards).
+    static let card = bg
+    /// Tiles, segmented controls, the selected tab, round icon buttons.
+    static let surface = hex(0xF4F4F5, 0x1C1C1E)
+    /// 1pt rule between rows.
+    static let hairline = hex(0xE7E7E9, 0x2A2A2D)
+    /// Outline button and text field border.
+    static let ghostBorder = hex(0xCFCFD4, 0x48484D)
 
-    /// Solid buttons, Scan disc.
-    static let accentFill = hex(0x0056B3, 0x2473DB)
-    /// Selected tab, links, tinted icons. Values live in AccentColor.colorset.
+    /// Solid buttons, Scan disc, ticked radio. Label on it = `onAccent` (dark mode: a light
+    /// button with dark text), never a fixed white.
+    static let accentFill = hex(0x0A0A0A, 0xF5F5F7)
+    static let onAccent = hex(0xFFFFFF, 0x0A0A0A)
+    /// Links, "New" / "Processing" marks, tinted icons. Values live in AccentColor.colorset.
     static let accentText = Color.accentColor
-    /// Secondary button background (label = `accentText`).
-    static let accentTint = hex(0xE8F0FA, 0x14294A)
+    /// Icon tiles.
+    static let accentTint = surface
+    /// Fill of a disabled solid button.
+    static let off = hex(0xD9D9DE, 0x39393D)
 
-    /// Unselected tab items, trash icon.
-    static let inactive = hex(0x8E9AAF, 0x6B778C)
-    static let scanLabel = hex(0x334155, 0xCBD5E1)
-    static let scanShadow = dyn(rgb(0x0056B3, alpha: 0.24), UIColor(white: 0, alpha: 0.5))
+    /// Secondary text and icons: unselected tab items, chevrons, trash.
+    static let inactive = hex(0x6B6B70, 0xA1A1A6)
 
-    /// Home property card: 5pt left edge (orders take their badge's `edge`, 2.52).
-    static let homeEdge = hex(0x6E9FD8, 0x4F86C9)
+    static let thumbBg = surface
+    static let thumbLine = inactive
 
-    static let thumbBg = hex(0xF1F3F5, 0x1D222B)
-    static let thumbLine = hex(0x4A5568, 0xB8C2D1)
-
-    /// Badge palette: background + text, and `edge` = the 5pt left edge of an order card in that
-    /// state (2.52, owner-approved mockup 48).
+    /// Status palette. `fg` = the status text and its dot; `bg` = a tinted row or tile in that
+    /// state (the free-order banner, the awaiting-payment tile).
     struct Badge {
         let bg: Color
         let fg: Color
-        let edge: Color
+        /// A dot before the text ("Ordered" has none: it is not a state to act on).
+        var dot = true
 
-        /// New, Processing, selected chip.
-        static let soft = Badge(bg: hex(0xE0F2FE, 0x0F2E45), fg: hex(0x0369A1, 0x7CC4F5), edge: hex(0x4FA8E0, 0x3E92CF))
+        /// New, Processing.
+        static let soft = Badge(bg: hex(0xE8F0FA, 0x14294A), fg: hex(0x0056B3, 0x6AA9FF))
         /// Ready (delivered), Paid.
-        static let ok = Badge(bg: hex(0xDCFCE7, 0x12301F), fg: hex(0x15803D, 0x6EDC9A), edge: hex(0x43B96F, 0x3AA866))
+        static let ok = Badge(bg: hex(0xDCFCE7, 0x12301F), fg: hex(0x15803D, 0x6EDC9A))
         /// Ordered, Order #.
-        static let neutral = Badge(bg: hex(0xE9EDF2, 0x242B36), fg: hex(0x475569, 0xB6C0CF), edge: hex(0xB8C2CF, 0x4A5467))
-        /// On hold.
-        static let warn = Badge(bg: hex(0xFEF3C7, 0x3A2A0C), fg: hex(0xB45309, 0xF5C76B), edge: hex(0xF0B429, 0xD99E2B))
+        static let neutral = Badge(bg: hex(0xF4F4F5, 0x1C1C1E), fg: hex(0x6B6B70, 0xA1A1A6), dot: false)
+        /// On hold, Awaiting payment.
+        static let warn = Badge(bg: hex(0xFEF3C7, 0x3A2A0C), fg: hex(0xB45309, 0xF5C76B))
         /// Refunded.
-        static let danger = Badge(bg: hex(0xFEE2E2, 0x3B1517), fg: hex(0xB91C1C, 0xF19999), edge: hex(0xE5484D, 0xD0464B))
+        static let danger = Badge(bg: hex(0xFEE2E2, 0x3B1517), fg: hex(0xB91C1C, 0xF19999))
     }
 }
 
-/// Capsule badge, e.g. `FogBadge("1 new", .soft)`. `compact` = the small one next to a scan name.
+/// Status mark, e.g. `FogBadge("1 new", .soft)`: a dot and the text in the status colour (Ink: no
+/// capsule). `compact` = the small one next to a scan name.
 struct FogBadge: View {
     let text: String
     let kind: Theme.Badge
@@ -61,65 +67,59 @@ struct FogBadge: View {
     }
 
     var body: some View {
-        Text(text)
-            .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
-            .lineLimit(1)
-            .foregroundStyle(kind.fg)
-            .padding(.horizontal, compact ? 8 : 10)
-            .padding(.vertical, compact ? 2 : 4)
-            .background(Capsule().fill(kind.bg))
-            .fixedSize()
+        HStack(spacing: 5) {
+            if kind.dot {
+                Circle()
+                    .fill(kind.fg)
+                    .frame(width: 6, height: 6)
+            }
+            Text(text)
+                .font(compact ? .caption.weight(.medium) : .footnote.weight(.medium))
+                .lineLimit(1)
+                .foregroundStyle(kind.fg)
+        }
+        .fixedSize()
     }
 }
 
-/// Solid button (`accentFill`, white label). The label sets its own font, frame and padding.
+/// Solid pill (`accentFill`, `onAccent` label). The label sets its own font, frame and padding.
 /// `busy`: disabled while it works (spinner label) = the solid colour at 62%, not grey.
 struct FogPrimary: ButtonStyle {
-    var radius: CGFloat = 14
     var busy = false
 
     func makeBody(configuration: Configuration) -> some View {
-        FogButtonBody(configuration: configuration, kind: .primary, radius: radius, busy: busy)
+        FogButtonBody(configuration: configuration, solid: true, busy: busy)
     }
 }
 
-/// Light button (`accentTint`, `accentText` label).
+/// Outline pill (`ghostBorder`, primary label). Ink has one secondary look: the same as `FogGhost`.
 struct FogTint: ButtonStyle {
-    var radius: CGFloat = 14
-
     func makeBody(configuration: Configuration) -> some View {
-        FogButtonBody(configuration: configuration, kind: .tint, radius: radius)
+        FogButtonBody(configuration: configuration, solid: false)
     }
 }
 
-/// Outline button (`ghostBorder`, primary label).
+/// Outline pill (`ghostBorder`, primary label).
 struct FogGhost: ButtonStyle {
-    var radius: CGFloat = 10
-
     func makeBody(configuration: Configuration) -> some View {
-        FogButtonBody(configuration: configuration, kind: .ghost, radius: radius)
+        FogButtonBody(configuration: configuration, solid: false)
     }
-}
-
-private enum FogButtonKind {
-    case primary, tint, ghost
 }
 
 /// A view, not the style itself, so it can read `isEnabled`: a disabled button is grey.
 private struct FogButtonBody: View {
     let configuration: ButtonStyleConfiguration
-    let kind: FogButtonKind
-    let radius: CGFloat
+    let solid: Bool
     var busy = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = Capsule()
         return configuration.label
             .foregroundStyle(foreground)
             .background(shape.fill(fill))
             .overlay {
-                if kind == .ghost {
+                if !solid {
                     shape.strokeBorder(Theme.ghostBorder, lineWidth: 1)
                 }
             }
@@ -132,40 +132,25 @@ private struct FogButtonBody: View {
 
     private var foreground: Color {
         guard colored else { return Theme.inactive }
-        switch kind {
-        case .primary: return .white
-        case .tint: return Theme.accentText
-        case .ghost: return .primary
-        }
+        return solid ? Theme.onAccent : .primary
     }
 
     private var fill: Color {
-        switch kind {
-        case .primary: return colored ? Theme.accentFill : Theme.Badge.neutral.bg
-        case .tint: return colored ? Theme.accentTint : Theme.Badge.neutral.bg
-        case .ghost: return .clear
-        }
+        guard solid else { return .clear }
+        return colored ? Theme.accentFill : Theme.off
     }
 }
 
-/// Card behind a list row: radius 16 + hairline border; `edge` = a 5pt coloured left edge
-/// following the corner curve (Home / Orders cards, 2.52).
+/// Behind a list row (Ink): the screen background and a 1pt rule under the row, 24pt from the
+/// screen edges.
 private struct FogCardBackground: View {
-    var edge: Color?
-
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        return shape
-            .fill(Theme.card)
-            .overlay(alignment: .leading) {
-                if let edge {
-                    Rectangle().fill(edge).frame(width: 5)
-                }
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+        Theme.bg.overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+                .padding(.horizontal, 24)
+        }
     }
 }
 
@@ -177,17 +162,16 @@ extension View {
             .background(Theme.bg.ignoresSafeArea())
     }
 
-    /// List row drawn as a card, plain or grouped list (16pt screen margin, 12pt gap between cards).
-    /// `trailing` 20 suits Home's 44pt trash button; 32 = 16pt inside the card.
-    func fogCardRow(trailing: CGFloat = 20, edge: Color? = nil) -> some View {
+    /// List row, plain or grouped list (Ink): flat on the screen background, ruled underneath,
+    /// 24pt screen margin. (Until 2.79 a card: the name stays.)
+    func fogCardRow() -> some View {
         self
-            .listRowBackground(FogCardBackground(edge: edge))
+            .listRowBackground(FogCardBackground())
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 17, leading: 32, bottom: 18, trailing: trailing))
+            .listRowInsets(EdgeInsets(top: 13, leading: 24, bottom: 14, trailing: 24))
     }
 
-    /// Text field on the screen background (sign-in, verify code): card fill, radius 12,
-    /// hairline border. Replaces `.roundedBorder` (system colours, off the Fog palette).
+    /// Text field on the screen background (sign-in, verify code): radius 12, `ghostBorder`. Replaces `.roundedBorder` (system colours, off the Fog palette).
     /// `focus` / `value`: a tap anywhere in the box focuses the field, as the rounded border did.
     func fogField<Value: Hashable>(_ focus: FocusState<Value?>.Binding, _ value: Value) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -196,7 +180,7 @@ extension View {
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .background(shape.fill(Theme.card).onTapGesture { focus.wrappedValue = value })
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1).allowsHitTesting(false))
+            .overlay(shape.strokeBorder(Theme.ghostBorder, lineWidth: 1).allowsHitTesting(false))
     }
 
     /// Dark glass behind controls over the camera (scan screen), dark in light mode too:
