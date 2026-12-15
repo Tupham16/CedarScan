@@ -17,7 +17,7 @@ import UniformTypeIdentifiers
 // customer can upload their own style: the colour style "custom" of their catalog, usable at once.
 // Colour is free since 03/11: every price shown here is the catalog's, ✗ written in the app.
 
-/// The colour add-on and the style a form pre-selects for it. Shared by `MyBrandView`, `OrderSheet`
+/// The colour add-on and the style a form pre-selects for it. Shared by `DefaultsView`, `OrderSheet`
 /// and `AddToOrderSheet`. No agency styles (owner 21/10): a customer who asks gets a custom one.
 enum BrandStyles {
     static let colorAddonId = "color"
@@ -85,8 +85,8 @@ extension OrderPresets {
     }
 }
 
-/// Account → Order defaults ("My brand" until 2.79.4).
-struct MyBrandView: View {
+/// The Defaults tab (V5, 2.80). Until 2.79.6 `MyBrandView`, pushed from Account → Order defaults.
+struct DefaultsView: View {
     /// The parts of the screen: where a refusal shows, which file goes up.
     private enum Part {
         case logo, style, extras
@@ -153,6 +153,16 @@ struct MyBrandView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            content
+                .background(Theme.bg.ignoresSafeArea())
+                .navigationTitle(String(localized: "Defaults"))
+        }
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Group {
             if catalog != nil {
                 form
@@ -180,10 +190,6 @@ struct MyBrandView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(String(localized: "Order defaults"))
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
     }
 
     private var form: some View {

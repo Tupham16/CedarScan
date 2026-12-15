@@ -98,18 +98,7 @@ struct AccountView: View {
                             }
                             .listRowBackground(Theme.card)
                         }
-                        // F9 (2.79): saved logo + default style; F9b (2.79.4) "Order defaults": also what
-                        // every order starts with. Its own Section: F6 / F8 add rows here too.
-                        if account.myBrandAvailable {
-                            Section {
-                                NavigationLink {
-                                    MyBrandView()
-                                } label: {
-                                    Label(String(localized: "Order defaults"), systemImage: "slider.horizontal.3")
-                                }
-                                .listRowBackground(Theme.card)
-                            }
-                        }
+                        // F9 / F9b "Order defaults": since V5 (2.80) the Defaults TAB (`DefaultsView`).
                         // F8 "Invite a friend" (mockup 86): its own Section, shown while the server
                         // runs the programme (`GET me` → `referral`). F6 / F9 add rows of their own:
                         // keep this one separate.
@@ -126,6 +115,11 @@ struct AccountView: View {
                                 }
                                 .listRowBackground(Theme.card)
                             }
+                        }
+                        // V5 (2.80): the Learn tab's place went to Defaults; Learn lives here.
+                        Section {
+                            learnLink
+                                .listRowBackground(Theme.card)
                         }
                         Section {
                             Link(destination: URL(string: "https://cedar247.com")!) {
@@ -287,6 +281,16 @@ struct AccountView: View {
         .disabled(methods.isLoading)
     }
 
+    /// V5 (2.80): Learn (guide film, "How to scan well", Order Q&A), pushed here in all three
+    /// account states. Room for `CedarTabBar` is inside `LearnView`.
+    private var learnLink: some View {
+        NavigationLink {
+            LearnView()
+        } label: {
+            Label(String(localized: "Learn"), systemImage: "graduationcap")
+        }
+    }
+
     /// Bản đang chạy, MỘT chỗ viết cho cả ba trạng thái tài khoản (danh sách khi đã đăng nhập,
     /// hai màn chưa đăng nhập / chờ xác minh) — hai bản sao thì sớm muộn cũng lệch nhau, mà đây
     /// đúng là dòng phải tin được.
@@ -341,6 +345,9 @@ struct AccountView: View {
     /// tiêu đề và đường kẻ vì ở đây không có `Section` của List lo hộ.
     private var legalBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // Signed out / waiting for the code: the scan guide and the Q&A must stay reachable.
+            learnLink
+                .font(.subheadline)
             Text("Legal & Privacy")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

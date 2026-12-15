@@ -26,7 +26,7 @@ struct CedarScanApp: App {
     }
 }
 
-enum RootTab: Hashable { case home, orders, scan, learn, account }
+enum RootTab: Hashable { case home, orders, scan, defaults, account }
 
 /// Yêu cầu "mở dự án X" bắn từ tab Đơn hàng sang tab Home (nút **"Thêm bản quét"**, chủ app đặt
 /// 19/08).
@@ -94,11 +94,12 @@ struct RootView: View {
                 }
                 .tag(RootTab.scan)
                 .toolbar(.hidden, for: .tabBar)
-            LearnView()
+            // V5 (2.80): Defaults took Learn's place; Learn is in Account (`AccountView.learnLink`).
+            DefaultsView()
                 .tabItem {
-                    Label(String(localized: "Learn"), systemImage: "graduationcap")
+                    Label(String(localized: "Defaults"), systemImage: "slider.horizontal.3")
                 }
-                .tag(RootTab.learn)
+                .tag(RootTab.defaults)
                 .toolbar(.hidden, for: .tabBar)
             AccountView()
                 .tabItem {

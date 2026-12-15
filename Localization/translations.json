@@ -6828,6 +6828,18 @@
     "es": "Esta cuenta de Apple no es la vinculada a tu cuenta de Cedar247.",
     "nl": "Dit Apple Account is niet gekoppeld aan je Cedar247-account."
    }
+  },
+  {
+   "key": "Defaults",
+   "translations": {
+    "vi": "Mặc định",
+    "fr": "Préférences",
+    "de": "Vorgaben",
+    "cs": "Předvolby",
+    "sk": "Predvoľby",
+    "es": "Preferencias",
+    "nl": "Voorkeuren"
+   }
   }
  ],
  "infoplist": {

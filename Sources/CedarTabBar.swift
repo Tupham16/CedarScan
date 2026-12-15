@@ -83,7 +83,7 @@ struct CedarTabBar: View {
             tabItem(.home, icon: "house", title: String(localized: "Home"))
             tabItem(.orders, icon: "shippingbox", title: String(localized: "Orders"))
             scanItem
-            tabItem(.learn, icon: "graduationcap", title: String(localized: "Learn"))
+            tabItem(.defaults, icon: "slider.horizontal.3", title: String(localized: "Defaults"))
             tabItem(.account, icon: "person", title: String(localized: "Account"))
         }
         .padding(.horizontal, 5)
