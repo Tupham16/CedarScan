@@ -8,19 +8,21 @@ import SwiftUI
 /// for every order or custom style colours: `composedNote` writes those into the order note as
 /// plain English lines for the drafting team. ✗ a new request field without the server (owner).
 enum OrderPrefs {
-    static let unitKey = "orderPrefs.unitSystem"
-    static let languageKey = "orderPrefs.language"
-    static let paperKey = "orderPrefs.paperSize"
-    static let orientationKey = "orderPrefs.orientation"
-    static let floorNamingKey = "orderPrefs.floorNaming"
-    static let noteKey = "orderPrefs.note"
+    // No dot in a key: `@AppStorage` watches it by key path (as `AppleSignIn`), and `adopt` / `seed`
+    // change these outside the wrappers.
+    static let unitKey = "orderPrefs_unitSystem"
+    static let languageKey = "orderPrefs_language"
+    static let paperKey = "orderPrefs_paperSize"
+    static let orientationKey = "orderPrefs_orientation"
+    static let floorNamingKey = "orderPrefs_floorNaming"
+    static let noteKey = "orderPrefs_note"
     /// Add-on ids the server's presets cannot hold (`BrandStyles.presetAddonIds`), comma-joined.
-    static let alwaysAddKey = "orderPrefs.alwaysAdd"
-    private static let styleNameKey = "orderPrefs.styleName"
-    private static let styleColorsKey = "orderPrefs.styleColors"
-    private static let styleOwnerKey = "orderPrefs.styleOwner"
-    private static let styleURLKey = "orderPrefs.styleURL"
-    private static let ownerKey = "orderPrefs.owner"
+    static let alwaysAddKey = "orderPrefs_alwaysAdd"
+    private static let styleNameKey = "orderPrefs_styleName"
+    private static let styleColorsKey = "orderPrefs_styleColors"
+    private static let styleOwnerKey = "orderPrefs_styleOwner"
+    private static let styleURLKey = "orderPrefs_styleURL"
+    private static let ownerKey = "orderPrefs_owner"
 
     static let units = ["metric", "imperial", "both"]
     /// Sent as written (English, read by the drafting team).

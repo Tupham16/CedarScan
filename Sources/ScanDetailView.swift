@@ -2081,8 +2081,9 @@ struct OrderSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 // V5: why the button is grey on a first order (the question is at the top).
                 if asksUnits, unitSystem.isEmpty {
-                    Text(String(localized: "Choose your units at the top to place the order."))
-                        .foregroundStyle(Color.primary)
+                    // `WrappedText`: a wrapped footer `Text` can lose its last line (trap #44).
+                    WrappedText(String(localized: "Choose your units at the top to place the order."),
+                                style: .footnote, color: .label)
                 }
                 if let upload {
                     // Mockup progress-5 (owner OK 05/11): bar + time left + keep open, under the button.

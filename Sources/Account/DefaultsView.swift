@@ -645,7 +645,13 @@ struct DefaultsView: View {
             let result = try await APIClient.shared.brandCatalog()
             // Signed out or another account meanwhile (the `.task(id:)` of that account reads its
             // own), or a save began — even one already answered: this read is older than it.
-            guard !Task.isCancelled, account.customer?.id == who, edits == seen, catalog == nil || !busy else { return }
+            guard !Task.isCancelled, account.customer?.id == who else { return }
+            guard edits == seen else {
+                // Nothing on screen yet: read again, ✗ leave the spinner up.
+                if catalog == nil { await load() }
+                return
+            }
+            guard catalog == nil || !busy else { return }
             // A server without F9 has no `brand`: the server rows would not work.
             guard let saved = result.brand else {
                 if catalog == nil { loadError = String(localized: "Something went wrong. Please try again.") }
