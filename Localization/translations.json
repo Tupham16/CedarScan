@@ -7080,6 +7080,174 @@
     "es": "Las unidades, el tamaño de papel y la nota vienen de Preferencias.",
     "nl": "Eenheden, papierformaat en opmerking komen uit Voorkeuren."
    }
+  },
+  {
+   "key": "Create custom style",
+   "translations": {
+    "vi": "Tạo kiểu riêng",
+    "fr": "Créer un style personnalisé",
+    "de": "Eigenen Stil erstellen",
+    "cs": "Vytvořit vlastní styl",
+    "sk": "Vytvoriť vlastný štýl",
+    "es": "Crear estilo personalizado",
+    "nl": "Eigen stijl maken"
+   }
+  },
+  {
+   "key": "Custom style",
+   "translations": {
+    "vi": "Kiểu riêng",
+    "fr": "Style personnalisé",
+    "de": "Eigener Stil",
+    "cs": "Vlastní styl",
+    "sk": "Vlastný štýl",
+    "es": "Estilo personalizado",
+    "nl": "Eigen stijl"
+   }
+  },
+  {
+   "key": "My style",
+   "translations": {
+    "vi": "Kiểu của tôi",
+    "fr": "Mon style",
+    "de": "Mein Stil",
+    "cs": "Můj styl",
+    "sk": "Môj štýl",
+    "es": "Mi estilo",
+    "nl": "Mijn stijl"
+   }
+  },
+  {
+   "key": "Colors",
+   "translations": {
+    "vi": "Màu sắc",
+    "fr": "Couleurs",
+    "de": "Farben",
+    "cs": "Barvy",
+    "sk": "Farby",
+    "es": "Colores",
+    "nl": "Kleuren"
+   }
+  },
+  {
+   "key": "Wall",
+   "translations": {
+    "vi": "Tường",
+    "fr": "Mur",
+    "de": "Wand",
+    "cs": "Stěna",
+    "sk": "Stena",
+    "es": "Pared",
+    "nl": "Muur"
+   }
+  },
+  {
+   "key": "Flooring",
+   "translations": {
+    "vi": "Sàn",
+    "fr": "Sol",
+    "de": "Boden",
+    "cs": "Podlaha",
+    "sk": "Podlaha",
+    "es": "Suelo",
+    "nl": "Vloer"
+   }
+  },
+  {
+   "key": "Outdoor",
+   "translations": {
+    "vi": "Ngoài trời",
+    "fr": "Extérieur",
+    "de": "Außenbereich",
+    "cs": "Venkovní prostor",
+    "sk": "Vonkajší priestor",
+    "es": "Exterior",
+    "nl": "Buitenruimte"
+   }
+  },
+  {
+   "key": "Bedroom",
+   "translations": {
+    "vi": "Phòng ngủ",
+    "fr": "Chambre",
+    "de": "Schlafzimmer",
+    "cs": "Ložnice",
+    "sk": "Spálňa",
+    "es": "Dormitorio",
+    "nl": "Slaapkamer"
+   }
+  },
+  {
+   "key": "Wet space",
+   "translations": {
+    "vi": "Khu ướt",
+    "fr": "Pièce d'eau",
+    "de": "Nassbereich",
+    "cs": "Mokrá zóna",
+    "sk": "Mokrá zóna",
+    "es": "Zona húmeda",
+    "nl": "Natte ruimte"
+   }
+  },
+  {
+   "key": "Pool",
+   "translations": {
+    "vi": "Hồ bơi",
+    "fr": "Piscine",
+    "de": "Pool",
+    "cs": "Bazén",
+    "sk": "Bazén",
+    "es": "Piscina",
+    "nl": "Zwembad"
+   }
+  },
+  {
+   "key": "Background",
+   "translations": {
+    "vi": "Nền",
+    "fr": "Arrière-plan",
+    "de": "Hintergrund",
+    "cs": "Pozadí",
+    "sk": "Pozadie",
+    "es": "Fondo",
+    "nl": "Achtergrond"
+   }
+  },
+  {
+   "key": "Tap a color to change it.",
+   "translations": {
+    "vi": "Chạm vào một màu để đổi.",
+    "fr": "Touchez une couleur pour la modifier.",
+    "de": "Tippen Sie auf eine Farbe, um sie zu ändern.",
+    "cs": "Klepnutím na barvu ji změníte.",
+    "sk": "Ťuknutím na farbu ju zmeníte.",
+    "es": "Toca un color para cambiarlo.",
+    "nl": "Tik op een kleur om die te wijzigen."
+   }
+  },
+  {
+   "key": "Save style",
+   "translations": {
+    "vi": "Lưu kiểu",
+    "fr": "Enregistrer le style",
+    "de": "Stil speichern",
+    "cs": "Uložit styl",
+    "sk": "Uložiť štýl",
+    "es": "Guardar estilo",
+    "nl": "Stijl bewaren"
+   }
+  },
+  {
+   "key": "Upload a sample file instead",
+   "translations": {
+    "vi": "Tải lên file mẫu thay thế",
+    "fr": "Téléverser plutôt un fichier modèle",
+    "de": "Stattdessen eine Beispieldatei hochladen",
+    "cs": "Raději nahrát vzorový soubor",
+    "sk": "Radšej nahrať vzorový súbor",
+    "es": "Subir un archivo de muestra en su lugar",
+    "nl": "In plaats daarvan een voorbeeldbestand uploaden"
+   }
   }
  ],
  "infoplist": {

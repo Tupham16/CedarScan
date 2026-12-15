@@ -129,6 +129,8 @@ struct DefaultsView: View {
     @State private var showPhotos = false
     @State private var showFiles = false
     @State private var photoItem: PhotosPickerItem?
+    /// V5: the style editor is pushed.
+    @State private var showEditor = false
 
     private static let maxFileBytes = 5 * 1024 * 1024
 
@@ -174,6 +176,20 @@ struct DefaultsView: View {
         NavigationStack {
             form
                 .navigationTitle(String(localized: "Defaults"))
+                .navigationDestination(isPresented: $showEditor) {
+                    StyleEditorView(
+                        style: OrderPrefs.customStyle,
+                        onSave: { png, name, colors in await saveCustomStyle(png, name: name, colors: colors) },
+                        onUploadFile: {
+                            showEditor = false
+                            // After the pop: a dialog asked for while the screen is leaving can be dropped.
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(600))
+                                openFileMenu(.style)
+                            }
+                        }
+                    )
+                }
         }
         // Another account = another logo, style and presets: nothing of the old one stays on screen.
         .task(id: account.customer?.id) {
@@ -414,38 +430,30 @@ struct DefaultsView: View {
             : String(localized: "Black & white is included. Each color style adds $\(price) to an order.")
     }
 
-    /// F9b: the customer's own style — Photos, Files and (once saved) Remove, as the logo.
+    /// V5 (mockup "+ Create custom style"): the customer's own style — the style editor (seven
+    /// colours). A file as the sample (F9b: Photos, Files, and Remove once saved) is one tap further:
+    /// "Upload a sample file instead" there.
     private var ownStyleRow: some View {
         Button {
-            openFileMenu(.style)
+            problem = nil
+            showEditor = true
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.title3)
-                    .foregroundStyle(Theme.accentText)
-                    .accessibilityHidden(true)
+            HStack(spacing: 10) {
                 if uploading == .style {
                     ProgressView()
                     Text(String(localized: "Uploading…"))
                         .foregroundStyle(Color.secondary)
-                    Spacer(minLength: 0)
                 } else {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(brand.styleSample == nil ? String(localized: "Upload your own style") : String(localized: "Change your style"))
-                            .fontWeight(.medium)
-                            .foregroundStyle(Theme.accentText)
-                            // A wrapped label in a VStack can be squeezed to one cut line (trap #47d).
-                            .fixedSize(horizontal: false, vertical: true)
-                        WrappedText(brand.styleSample == nil
-                                    ? String(localized: "A floor plan whose look you like. We match it.")
-                                    : String(localized: "Our team draws your plans to match it."),
-                                    style: .footnote, color: .secondaryLabel)
-                    }
-                    // As every WrappedText in an HStack: the width it may wrap in (✗ a Spacer beside
-                    // it: two flexible views split the row and the text wraps at half width).
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "plus")
+                        .accessibilityHidden(true)
+                    Text(brand.styleSample == nil ? String(localized: "Create custom style") : String(localized: "Change your style"))
+                        // A wrapped label can be squeezed to one cut line (trap #47d).
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 0)
             }
+            .fontWeight(.medium)
+            .foregroundStyle(Theme.accentText)
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
@@ -744,9 +752,31 @@ struct DefaultsView: View {
     private func upload(_ data: Data, fileName: String, contentType: String, as part: Part) async throws {
         if part == .style {
             brand = try await APIClient.shared.uploadStyleSample(data, fileName: fileName, contentType: contentType)
+            // The sample is now this file: colours picked in the style editor describe the old one
+            // (the editor's own save writes its colours right after, `saveCustomStyle`).
+            OrderPrefs.clearCustomStyle()
             if styleSelection != BrandStyles.ownStyleId { pickStyle(BrandStyles.ownStyleId) }
         } else {
             brand = try await APIClient.shared.uploadBrandLogo(data, fileName: fileName, contentType: contentType)
+        }
+    }
+
+    /// The style editor's Save: its picture becomes the own style — the same upload as a file, so
+    /// "custom" is then the default style — and name + colours stay on this phone for the order
+    /// note (`OrderPrefs.composedNote`). nil = done, else what to show in the editor.
+    private func saveCustomStyle(_ png: Data, name: String, colors: [String]) async -> String? {
+        guard !busy, let owner = account.customer?.id else {
+            return String(localized: "Something went wrong. Please try again.")
+        }
+        uploading = .style
+        problem = nil
+        defer { uploading = nil }
+        do {
+            try await upload(png, fileName: "style.png", contentType: "image/png", as: .style)
+            OrderPrefs.saveCustomStyle(name: name, colors: colors, owner: owner)
+            return nil
+        } catch {
+            return message(for: error, upload: .style)
         }
     }
 
@@ -771,6 +801,7 @@ struct DefaultsView: View {
         Task { @MainActor in
             do {
                 brand = try await APIClient.shared.deleteStyleSample()
+                OrderPrefs.clearCustomStyle()
                 // As the server does, colour stays on with the first style (at once: no tile picked
                 // while the read below is out) …
                 if presets.templates[BrandStyles.colorAddonId] == BrandStyles.ownStyleId {
