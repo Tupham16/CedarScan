@@ -19,6 +19,8 @@ enum OrderPrefs {
     private static let styleNameKey = "orderPrefs.styleName"
     private static let styleColorsKey = "orderPrefs.styleColors"
     private static let styleOwnerKey = "orderPrefs.styleOwner"
+    private static let styleURLKey = "orderPrefs.styleURL"
+    private static let ownerKey = "orderPrefs.owner"
 
     static let units = ["metric", "imperial", "both"]
     /// Sent as written (English, read by the drafting team).
@@ -57,6 +59,23 @@ enum OrderPrefs {
 
     static var alwaysAdd: Set<String> { ids(store.string(forKey: alwaysAddKey) ?? "") }
 
+    /// Defaults belong to the account that set them: when ANOTHER account signs in on this phone
+    /// they are removed (its own last order then seeds units, language and floor naming), ✗ one
+    /// customer's units, note or paid add-ons on another's orders. Set while signed out, or before
+    /// 2.80 knew an owner: they go to the first account that signs in. Called where a signed-in
+    /// account's catalog is read (`OrderSheet.loadCatalog`, `DefaultsView`), before `seed`.
+    /// ✗ on sign-out: a 401 signs out too, and the same customer comes back.
+    static func adopt(owner: String) {
+        let saved = store.string(forKey: ownerKey)
+        guard saved != owner else { return }
+        if saved != nil {
+            [unitKey, languageKey, paperKey, orientationKey, floorNamingKey, noteKey, alwaysAddKey]
+                .forEach { store.removeObject(forKey: $0) }
+            clearCustomStyle()
+        }
+        store.set(owner, forKey: ownerKey)
+    }
+
     /// A customer who ordered before 2.80 (or on another phone): the last order's units, language
     /// and floor naming (the catalog's `defaults`) become this phone's, where nothing is chosen yet.
     static func seed(from defaults: OrderDefaults?) {
@@ -75,9 +94,10 @@ enum OrderPrefs {
     // MARK: The order note
 
     /// The note an order sends: the Defaults the server has no field for (English lines), the note
-    /// for every order, then this order's own. `colorTemplate` = the colour style on the order.
+    /// for every order, then this order's own. `colorTemplate` = the colour style on the order,
+    /// `ownStyleURL` = the catalog's picture of the own style ("custom").
     @MainActor
-    static func composedNote(orderNote: String, colorTemplate: String?) -> String {
+    static func composedNote(orderNote: String, colorTemplate: String?, ownStyleURL: String?) -> String {
         var lines: [String] = []
         if let paper = store.string(forKey: paperKey), paperSizes.contains(paper) {
             lines.append("Paper size: \(paper)")
@@ -85,7 +105,9 @@ enum OrderPrefs {
         if let orientation = store.string(forKey: orientationKey), orientations.contains(orientation) {
             lines.append("Orientation: \(orientation)")
         }
-        if colorTemplate == BrandStyles.ownStyleId, let style = customStyle {
+        // Only while the server's sample is the picture these colours were saved with (replaced or
+        // removed on another phone = the colours describe nothing).
+        if colorTemplate == BrandStyles.ownStyleId, let style = customStyle, style.url == ownStyleURL {
             let colors = zip(styleParts, style.colors).map { "\($0) #\($1)" }.joined(separator: ", ")
             lines.append("Custom style \"\(style.name)\": \(colors)")
         }
@@ -106,21 +128,24 @@ enum OrderPrefs {
     /// another account on this phone has another sample on the server.
     /// Main actor: `AccountStore.savedCustomerId` is.
     @MainActor
-    static var customStyle: (name: String, colors: [String])? {
+    /// `url` = the sample picture the server made from them (a new one per upload).
+    static var customStyle: (name: String, colors: [String], url: String)? {
         guard let owner = store.string(forKey: styleOwnerKey), owner == AccountStore.savedCustomerId,
+              let url = store.string(forKey: styleURLKey),
               let colors = store.stringArray(forKey: styleColorsKey), colors.count == styleParts.count else { return nil }
-        return (store.string(forKey: styleNameKey) ?? "", colors)
+        return (store.string(forKey: styleNameKey) ?? "", colors, url)
     }
 
-    static func saveCustomStyle(name: String, colors: [String], owner: String?) {
+    static func saveCustomStyle(name: String, colors: [String], url: String, owner: String) {
         store.set(name, forKey: styleNameKey)
         store.set(colors, forKey: styleColorsKey)
+        store.set(url, forKey: styleURLKey)
         store.set(owner, forKey: styleOwnerKey)
     }
 
     /// The own style is now a file the customer uploaded, or gone: the colours describe nothing.
     static func clearCustomStyle() {
-        [styleNameKey, styleColorsKey, styleOwnerKey].forEach { store.removeObject(forKey: $0) }
+        [styleNameKey, styleColorsKey, styleURLKey, styleOwnerKey].forEach { store.removeObject(forKey: $0) }
     }
 
     // MARK: Drawing language (moved from `OrderSheet`, unchanged)

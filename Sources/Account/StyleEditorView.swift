@@ -21,7 +21,7 @@ struct StyleEditorView: View {
     @State private var saving = false
     @State private var problem: String?
 
-    init(style: (name: String, colors: [String])?,
+    init(style: (name: String, colors: [String], url: String)?,
          onSave: @escaping (_ png: Data, _ name: String, _ colors: [String]) async -> String?,
          onUploadFile: @escaping () -> Void) {
         self.onSave = onSave
@@ -188,8 +188,11 @@ enum StylePlan {
 
     static func uiColor(_ hex: String) -> UIColor {
         let value = UInt32(hex, radix: 16) ?? 0
-        return UIColor(red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
-                       blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+        // One channel a line (type-check time).
+        let red = CGFloat((value >> 16) & 0xFF) / 255
+        let green = CGFloat((value >> 8) & 0xFF) / 255
+        let blue = CGFloat(value & 0xFF) / 255
+        return UIColor(red: red, green: green, blue: blue, alpha: 1)
     }
 
     /// "3F4753" (sRGB; a wide-gamut pick is clamped).

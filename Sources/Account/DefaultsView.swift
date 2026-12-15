@@ -131,6 +131,11 @@ struct DefaultsView: View {
     @State private var photoItem: PhotosPickerItem?
     /// V5: the style editor is pushed.
     @State private var showEditor = false
+    /// Counts the changes sent to the server: a catalog read that began before one is old news
+    /// (`load`).
+    @State private var edits = 0
+    /// The account the catalog on screen belongs to (`.task` below).
+    @State private var loadedFor: String?
 
     private static let maxFileBytes = 5 * 1024 * 1024
 
@@ -192,13 +197,20 @@ struct DefaultsView: View {
                 }
         }
         // Another account = another logo, style and presets: nothing of the old one stays on screen.
+        // 🔴 Wiped ONLY for another account: `.task` can run again when the tab comes back (as
+        // `OrdersView.loadedCustomerId`) — a wipe each time blinked the server rows away, and a
+        // save tapped meanwhile (style editor) found no catalog and did nothing.
         .task(id: account.customer?.id) {
-            catalog = nil
+            let id = account.customer?.id
+            if let id { OrderPrefs.adopt(owner: id) }
+            if loadedFor != id {
+                catalog = nil
+                loadedFor = id
+            }
             loadError = nil
             await load()
         }
-        // A tab root's `.task` runs once per launch (trap #5): prices and styles are read again
-        // when the app comes back to the front.
+        // Prices and styles are read again when the app comes back to the front.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await load() } }
         }
@@ -218,6 +230,8 @@ struct DefaultsView: View {
             }
         }
         .fogScreen()
+        // The note field has no Done key (Return = a new line): a scroll puts the keyboard away.
+        .scrollDismissesKeyboard(.immediately)
         // Tab roots get no room from the TabView's inset (`tabRootBarRoom`).
         .tabRootBarRoom()
         .confirmationDialog(fileTarget == .style ? String(localized: "Your style") : String(localized: "Your logo"),
@@ -436,7 +450,13 @@ struct DefaultsView: View {
     private var ownStyleRow: some View {
         Button {
             problem = nil
-            showEditor = true
+            // A sample that is a FILE (not this phone's colours): the file menu as before 2.80
+            // (Photos, Files, Remove) — ✗ the editor, whose Save would replace the file unasked.
+            if let sample = brand.styleSample, OrderPrefs.customStyle?.url != sample.url {
+                openFileMenu(.style)
+            } else {
+                showEditor = true
+            }
         } label: {
             HStack(spacing: 10) {
                 if uploading == .style {
@@ -620,11 +640,12 @@ struct DefaultsView: View {
     private func load() async {
         guard let who = account.customer?.id else { return }
         guard catalog == nil || !busy else { return }
+        let seen = edits
         do {
             let result = try await APIClient.shared.brandCatalog()
             // Signed out or another account meanwhile (the `.task(id:)` of that account reads its
-            // own), or a save started: ✗ put this answer on screen.
-            guard !Task.isCancelled, account.customer?.id == who, catalog == nil || !busy else { return }
+            // own), or a save began — even one already answered: this read is older than it.
+            guard !Task.isCancelled, account.customer?.id == who, edits == seen, catalog == nil || !busy else { return }
             // A server without F9 has no `brand`: the server rows would not work.
             guard let saved = result.brand else {
                 if catalog == nil { loadError = String(localized: "Something went wrong. Please try again.") }
@@ -657,6 +678,7 @@ struct DefaultsView: View {
         if let changed { brand = changed }
         if let next { presets = next }
         saving = true
+        edits += 1
         problem = nil
         Task { @MainActor in
             defer { saving = false }
@@ -750,6 +772,7 @@ struct DefaultsView: View {
 
     /// A new own style becomes the default style at once (approved mockup f9b-3).
     private func upload(_ data: Data, fileName: String, contentType: String, as part: Part) async throws {
+        edits += 1
         if part == .style {
             brand = try await APIClient.shared.uploadStyleSample(data, fileName: fileName, contentType: contentType)
             // The sample is now this file: colours picked in the style editor describe the old one
@@ -773,7 +796,11 @@ struct DefaultsView: View {
         defer { uploading = nil }
         do {
             try await upload(png, fileName: "style.png", contentType: "image/png", as: .style)
-            OrderPrefs.saveCustomStyle(name: name, colors: colors, owner: owner)
+            // With the picture the server made of them: the note line is written only while that
+            // one is the account's sample (`OrderPrefs.composedNote`).
+            if let url = brand.styleSample?.url {
+                OrderPrefs.saveCustomStyle(name: name, colors: colors, url: url, owner: owner)
+            }
             return nil
         } catch {
             return message(for: error, upload: .style)
@@ -783,6 +810,7 @@ struct DefaultsView: View {
     private func removeLogo() {
         guard !busy else { return }
         saving = true
+        edits += 1
         problem = nil
         Task { @MainActor in
             do {
@@ -797,6 +825,7 @@ struct DefaultsView: View {
     private func removeStyle() {
         guard !busy else { return }
         saving = true
+        edits += 1
         problem = nil
         Task { @MainActor in
             do {

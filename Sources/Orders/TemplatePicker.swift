@@ -34,11 +34,13 @@ struct TemplatePicker: View {
                                     .frame(width: Self.tile, height: Self.tile)
                                     .background(Color.white)
                                     .clipShape(Self.tileShape)
+                                    .overlay(Self.tileShape.strokeBorder(Theme.hairline, lineWidth: 1))
+                                    // The chosen one: an ink ring AROUND the tile, a gap between
+                                    // (inside a white tile the dark-mode ink, near white, vanished).
                                     .overlay(
-                                        Self.tileShape.strokeBorder(
-                                            selection == tpl.id ? Theme.accentFill : Theme.hairline,
-                                            lineWidth: selection == tpl.id ? 2 : 1
-                                        )
+                                        RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                            .strokeBorder(selection == tpl.id ? Theme.accentFill : Color.clear, lineWidth: 2)
+                                            .padding(-4)
                                     )
                                 Text(name(tpl))
                                     .font(.caption2)
@@ -57,7 +59,8 @@ struct TemplatePicker: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.vertical, 4)
+                // Room for the ring (a scroll view clips).
+                .padding(4)
             }
             .scrollPosition(id: $scrolledTo, anchor: .center)
             .onAppear { scrolledTo = selection }
@@ -72,7 +75,7 @@ struct TemplatePicker: View {
     /// English); V5: the name given in the style editor, when it was made there.
     private func name(_ tpl: CatalogTemplate) -> String {
         guard tpl.id == BrandStyles.ownStyleId else { return tpl.name }
-        if let name = OrderPrefs.customStyle?.name, !name.isEmpty { return name }
+        if let style = OrderPrefs.customStyle, style.url == tpl.imageUrl, !style.name.isEmpty { return style.name }
         return String(localized: "Your style")
     }
 
@@ -159,8 +162,9 @@ struct TemplatePicker: View {
                 }
             }
         } else {
-            Color.secondary.opacity(0.12)
-                .overlay(Image(systemName: "paintpalette").foregroundStyle(.secondary))
+            // On the tile's white in both modes: fixed greys (`secondary` is near white in dark).
+            Color.gray.opacity(0.12)
+                .overlay(Image(systemName: "paintpalette").foregroundStyle(Color.gray))
         }
     }
 }

@@ -140,12 +140,16 @@ struct OrderDetailView: View {
             }
             summary(order)
             // Messages from the team (PLAN-THONG-BAO-DAY.md §5): right under the summary.
+            // These three have no padding of their own (the blocks do): 8 + 16 = the 24pt margin.
             OrderMessagesCard(orderId: order.orderId, messages: order.messages ?? [])
+                .padding(.horizontal, 16)
             files(order)
             orderedItems(order)
             addedItems(order)
             followUps(order)
+                .padding(.horizontal, 16)
             cancelRow(order)
+                .padding(.horizontal, 16)
         }
         // Ink: 8 here + the blocks' own 16 = the 24pt screen margin.
         .padding(.horizontal, 8)
@@ -342,6 +346,7 @@ struct OrderDetailView: View {
             ) {
                 Label(String(localized: "Pay Now"), systemImage: "creditcard")
                     .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             // `busy`: while THIS order's sheet is prepared / settled the button stays blue at 62%
@@ -390,6 +395,7 @@ struct OrderDetailView: View {
                 Link(destination: url) {
                     Label(String(localized: "Download deliverables"), systemImage: "arrow.down.circle")
                         .font(.headline)
+                        .padding(.horizontal, 12) // a wrapped label stays inside the round ends
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(FogPrimary())
@@ -480,6 +486,7 @@ struct OrderDetailView: View {
                     systemImage: "photo.on.rectangle.angled"
                 )
                 .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(FogTint())

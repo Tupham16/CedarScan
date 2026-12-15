@@ -473,7 +473,7 @@ struct MeshScanFlowView: View {
             .frame(maxWidth: .infinity, minHeight: 56)
         }
         .buttonStyle(FogPrimary())
-        // Ink: black with a white label in both modes (the camera is behind it), âœ— the light pill
+        // Ink: black with a white label in both modes (the camera is behind it), ✗ the light pill
         // of dark mode.
         .environment(\.colorScheme, .light)
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1).allowsHitTesting(false))

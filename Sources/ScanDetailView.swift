@@ -1420,9 +1420,15 @@ struct OrderSheet: View {
             selectedPackages = start.packageIds
             // V5: + the add-ons Defaults keeps on this phone ("Always add to my orders": the ones
             // the server's presets cannot hold), where the catalog sells them.
-            var addons = start.addonIds
-            var templates = start.templates
+            // Defaults are this account's (another account's are removed here).
+            if let id = account.customer?.id { OrderPrefs.adopt(owner: id) }
+            // An add-on the server's presets cannot hold (Express, GLA report, Virtual Tour) starts
+            // ticked ONLY when Defaults says so: ✗ rolled forward from the last order (2.79 did,
+            // as a visible switch) — the form now shows add-ons as one line, and the Defaults
+            // switch for it would read "off" while it was on.
             let always = OrderPrefs.alwaysAdd
+            var addons = start.addonIds.filter { BrandStyles.presetAddonIds.contains($0) || always.contains($0) }
+            var templates = start.templates.filter { addons.contains($0.key) }
             for addon in result.addons where always.contains(addon.id) && !addons.contains(addon.id) {
                 addons.insert(addon.id)
                 if let first = addon.templates?.first?.id { templates[addon.id] = first }
@@ -1830,15 +1836,7 @@ struct OrderSheet: View {
                 Section {
                     Group {
                         ForEach(Self.sheetAddons(catalog)) { addon in
-                            Toggle(isOn: addonBinding(addon)) {
-                                HStack {
-                                    Text(addon.name)
-                                    Spacer()
-                                    // F9b: a free add-on reads "Free", ✗ "+$0".
-                                    Text(addon.price == 0 ? String(localized: "Free") : "+$\(addon.price)")
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                            addonToggle(addon)
                             // Addon có picker mẫu (siteplan) + đang được chọn → hàng mẫu cuộn ngang.
                             if selectedAddons.contains(addon.id), let templates = addon.templates, !templates.isEmpty {
                                 templatePicker(addonId: addon.id, templates: templates)
@@ -1871,12 +1869,29 @@ struct OrderSheet: View {
         .presentationDetents([.medium, .large])
     }
 
+    /// One switch of the Add-ons sheet (its own function: type-check time).
+    private func addonToggle(_ addon: CatalogAddon) -> some View {
+        // F9b: a free add-on reads "Free", ✗ "+$0".
+        let price = addon.price == 0 ? String(localized: "Free") : "+$\(addon.price)"
+        return Toggle(isOn: addonBinding(addon)) {
+            HStack {
+                Text(addon.name)
+                Spacer()
+                Text(price)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     /// V5 (mockup): "Units, paper size and note come from Defaults." then ONE row that opens this
     /// order's own note, files and logo switch. Server: `notes` has no "saved" twin — the note for
     /// every order lives in Defaults and is joined in `submit` (`OrderPrefs.composedNote`).
     private var noteAndFilesSection: some View {
         Section {
             Group {
+                // The logo switch stays in sight: Defaults says "You can still turn it off on
+                // each order." (only with a saved logo).
+                brandLogoRow
                 if showNoteAndFiles {
                     noteField
                     attachmentRows
@@ -1918,7 +1933,6 @@ struct OrderSheet: View {
 
     @ViewBuilder
     private var attachmentRows: some View {
-        brandLogoRow
         ForEach(orderFiles) { file in
             HStack {
                 Image(systemName: "doc.fill").foregroundStyle(.secondary)
@@ -2065,6 +2079,11 @@ struct OrderSheet: View {
             // điều riêng của đơn này — "không phải trả gì cả". Bỏ nốt là khách vừa thấy nút
             // "MIỄN PHÍ 🎁" vừa không có gì xác nhận.
             VStack(alignment: .leading, spacing: 4) {
+                // V5: why the button is grey on a first order (the question is at the top).
+                if asksUnits, unitSystem.isEmpty {
+                    Text(String(localized: "Choose your units at the top to place the order."))
+                        .foregroundStyle(Color.primary)
+                }
                 if let upload {
                     // Mockup progress-5 (owner OK 05/11): bar + time left + keep open, under the button.
                     // Keep open: uploads go on behind a lock or another app, but the order is placed
@@ -2360,9 +2379,11 @@ struct OrderSheet: View {
         // V5: the note sent = Defaults' lines (paper size, orientation, custom style colours: no
         // field on the server yet), Defaults' note, then this order's — composed HERE, at the tap.
         let color = BrandStyles.colorAddonId
+        let ownStyle = catalog?.addons.first { $0.id == color }?.templates?.first { $0.id == BrandStyles.ownStyleId }
         let notesSnapshot = OrderPrefs.composedNote(
             orderNote: Self.cut(notes, Self.maxNotes),
-            colorTemplate: selectedAddons.contains(color) ? templatesSnapshot[color] : nil
+            colorTemplate: selectedAddons.contains(color) ? templatesSnapshot[color] : nil,
+            ownStyleURL: ownStyle?.imageUrl
         )
         let unitSnapshot = unitSystem
         let languageSnapshot = language

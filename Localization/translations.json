@@ -7248,6 +7248,18 @@
     "es": "Subir un archivo de muestra en su lugar",
     "nl": "In plaats daarvan een voorbeeldbestand uploaden"
    }
+  },
+  {
+   "key": "Choose your units at the top to place the order.",
+   "translations": {
+    "vi": "Chọn đơn vị đo ở đầu trang để đặt đơn.",
+    "fr": "Choisissez vos unités en haut pour passer la commande.",
+    "de": "Wählen Sie oben Ihre Einheiten, um die Bestellung aufzugeben.",
+    "cs": "Pro odeslání objednávky vyberte nahoře jednotky.",
+    "sk": "Ak chcete odoslať objednávku, vyberte hore jednotky.",
+    "es": "Elige tus unidades arriba para hacer el pedido.",
+    "nl": "Kies bovenaan je eenheden om de bestelling te plaatsen."
+   }
   }
  ],
  "infoplist": {
