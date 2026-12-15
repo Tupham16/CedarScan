@@ -10,6 +10,8 @@ enum Theme {
     static let card = bg
     /// Tiles, segmented controls, the selected tab, round icon buttons.
     static let surface = hex(0xF4F4F5, 0x1C1C1E)
+    /// A sheet over a screen (mockup "Add-ons"): white; raised off the black screen in the dark.
+    static let sheet = hex(0xFFFFFF, 0x1C1C1E)
     /// 1pt rule between rows.
     static let hairline = hex(0xE7E7E9, 0x2A2A2D)
     /// Outline button and text field border.

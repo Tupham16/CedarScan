@@ -1040,11 +1040,19 @@ struct OrderSheet: View {
     @State private var uploadingFile = false
     @State private var fileUploadError: String?
     @State private var extraFloors: Set<UUID> = []
-    /// From the phone's region until the customer has a saved choice (`loadCatalog` sets that one).
-    @State private var unitSystem = OrderSheet.regionUnitSystem()
-    /// Same idea (N16, 2.79): region / app language until a saved choice arrives.
-    @State private var language = OrderSheet.regionLanguage()
+    /// V5 (2.80): units, language and floor naming come from Defaults (`OrderPrefs`, this phone;
+    /// `loadCatalog` reads them). "" = no units yet: a first order asks (`unitsSection`) and Place
+    /// order waits for the answer. ✗ a guess from the phone's region any more (owner, mockup V5).
+    @State private var unitSystem = ""
+    @State private var language = OrderPrefs.language
     @State private var floorNaming = ""
+    /// The units question is on this form. Fixed once shown: ✗ a section that leaves under the
+    /// finger at the tap that answers it.
+    @State private var asksUnits = false
+    /// V5: the Add-ons sheet (one summary row on the form).
+    @State private var showAddons = false
+    /// V5: this order's own note, files and logo switch, behind one row until asked for.
+    @State private var showNoteAndFiles = false
     @State private var notes = ""
     @State private var couponCode = ""
 
@@ -1130,80 +1138,14 @@ struct OrderSheet: View {
     @State private var recoveredOrder = false
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Units of a first order (no saved default): the server writes them on the drafting card
-    /// ("Unit system: …"), and a US customer's first plan came out in metric. A saved default wins.
-    nonisolated private static func regionUnitSystem() -> String {
-        let region = Locale.current.region?.identifier
-        if region == "US" || Locale.current.measurementSystem == .us { return "imperial" }
-        // PROVISIONAL — the owner may switch Canada to "metric": this one line.
-        if region == "CA" { return "both" }
-        return "metric"
-    }
-
-    /// Ngôn ngữ bản vẽ — list cố định (chủ app chốt 2026-07-21). Giá trị gửi lên server = chính chuỗi
-    /// này (đội vẽ đọc để biết viết bản vẽ bằng ngôn ngữ/biến thể nào).
-    private static let languageOptions = [
-        "English", "English (UK)", "English (AU)", "English (US/CA)",
-        "French", "German", "Czech", "Slovak", "Spanish",
-    ]
-
-    /// N16 (2.79): the drawing language of a first order (no saved default — `loadCatalog` puts a
-    /// saved one over this), like `regionUnitSystem`: the phone's region first, then the app
-    /// language. A Québec customer with a French phone got English drawings by default.
-    nonisolated private static func regionLanguage() -> String {
-        let app = AppLanguage.code
-        switch Locale.current.region?.identifier {
-        case "US": return "English (US/CA)"
-        case "CA": return app == "fr" ? "French" : "English (US/CA)"
-        case "AU", "NZ": return "English (AU)"
-        case "GB", "IE": return "English (UK)"
-        default:
-            switch app {
-            case "fr": return "French"
-            case "de": return "German"
-            case "cs": return "Czech"
-            case "sk": return "Slovak"
-            case "es": return "Spanish"
-            default: return "English"
-            }
-        }
-    }
-
-    /// N16 (2.79): an option as the customer reads it — the language's name in the app language,
-    /// from the system's own list (nothing to translate), capitalised as a menu item; the English
-    /// variants keep their short tag ("Anglais (UK)"): the full region names ran past the closed
-    /// picker row, where "…(Vereinigtes…" no longer told UK from US/CA. The TAG stays the English
-    /// value: the server stores it, the drafting team reads it. English app: the value itself, as
-    /// before. No name from the system: the value.
-    private static func languageLabel(_ value: String) -> String {
-        let app = AppLanguage.code
-        guard app != "en" else { return value }
-        let locale = Locale(identifier: app)
-        let english = locale.localizedString(forLanguageCode: "en")
-        let name: String?
-        switch value {
-        case "English": name = english
-        case "English (UK)": name = english.map { "\($0) (UK)" }
-        case "English (AU)": name = english.map { "\($0) (AU)" }
-        case "English (US/CA)": name = english.map { "\($0) (US/CA)" }
-        case "French": name = locale.localizedString(forLanguageCode: "fr")
-        case "German": name = locale.localizedString(forLanguageCode: "de")
-        case "Czech": name = locale.localizedString(forLanguageCode: "cs")
-        case "Slovak": name = locale.localizedString(forLanguageCode: "sk")
-        case "Spanish": name = locale.localizedString(forLanguageCode: "es")
-        default: name = nil
-        }
-        guard let name, let first = name.first else { return value }
-        return String(first).uppercased(with: locale) + name.dropFirst()
-    }
-
     /// N10 (2.79): the server keeps `notes` to 2,000 and `floorNaming` / `projectName` to 120 /
     /// `coupon` to 50 UTF-16 units (`str(…, n)`, `scans/[id]/order/route.ts`) and cuts the rest
     /// silently; a whole body over its cap was once read as `{}` = a default 2D order (now 413,
     /// `APIClient.maxOrderBodyBytes`). The form stops at those limits (notes, floor naming) and
-    /// `submit` sends nothing longer.
-    private static let maxNotes = 2000
-    private static let maxFloorNaming = 120
+    /// `submit` sends nothing longer. V5: the note sent also carries Defaults' lines and note
+    /// (`OrderPrefs.composedNote`), so this order's own stops at `OrderPrefs.maxOrderNote`.
+    private static let maxNotes = OrderPrefs.maxOrderNote
+    private static let maxFloorNaming = OrderPrefs.maxFloorNaming
     private static let maxProjectName = 120
     private static let maxCoupon = 50
 
@@ -1458,7 +1400,7 @@ struct OrderSheet: View {
         guard !account.needsVerification else { return }
         // Verified: the "verify your email" line under the button is no longer true.
         errorMessage = nil
-        guard placedOrder == nil, !isBusy, !uploadingFile, !selectedPackages.isEmpty,
+        guard placedOrder == nil, !isBusy, !uploadingFile, !selectedPackages.isEmpty, !unitSystem.isEmpty,
               tappedForm == formState else { return }
         submit()
     }
@@ -1476,15 +1418,25 @@ struct OrderSheet: View {
             // the last order's) checked against what it sells — shared with Order defaults.
             let start = OrderPresets(result)
             selectedPackages = start.packageIds
-            selectedAddons = start.addonIds
-            selectedTemplates = start.templates
-            let d = result.defaults
+            // V5: + the add-ons Defaults keeps on this phone ("Always add to my orders": the ones
+            // the server's presets cannot hold), where the catalog sells them.
+            var addons = start.addonIds
+            var templates = start.templates
+            let always = OrderPrefs.alwaysAdd
+            for addon in result.addons where always.contains(addon.id) && !addons.contains(addon.id) {
+                addons.insert(addon.id)
+                if let first = addon.templates?.first?.id { templates[addon.id] = first }
+            }
+            selectedAddons = addons
+            selectedTemplates = templates
             addLogo = result.brand?.addLogo ?? false
-            if let u = d?.unitSystem, u == "imperial" || u == "metric" || u == "both" { unitSystem = u }
-            // Chỉ nhận ngôn ngữ lần trước nếu còn trong list (Picker cần selection khớp một tag, không
-            // thì hiện rỗng). Giá trị cũ tự do (vd "Vietnamese") → giữ mặc định theo vùng (N16).
-            if let lang = d?.language, Self.languageOptions.contains(lang) { language = lang }
-            if let fn = d?.floorNaming { floorNaming = fn }
+            // V5: units, language, floor naming = Defaults (this phone). A customer from before
+            // 2.80 gets the last order's there first (`seed`); still no units = this form asks.
+            OrderPrefs.seed(from: result.defaults)
+            unitSystem = OrderPrefs.unitSystem
+            if unitSystem.isEmpty { asksUnits = true }
+            language = OrderPrefs.language
+            floorNaming = OrderPrefs.floorNaming
         } catch {
             loadError = error.localizedDescription
         }
@@ -1523,7 +1475,8 @@ struct OrderSheet: View {
             selection: Binding(
                 get: { selectedTemplates[addonId] },
                 set: { selectedTemplates[addonId] = $0 }
-            )
+            ),
+            showsPreview: false
         )
     }
 
@@ -1565,16 +1518,47 @@ struct OrderSheet: View {
     private func orderForm(_ catalog: CatalogResponse) -> some View {
         Form {
             freeBanner(catalog)
+            unitsSection
             floorsSection
             packagesSection(catalog)
             addonsSection(catalog)
-            preferencesSection
-            noteSection
-            attachmentsSection
+            noteAndFilesSection
             couponSection
             placeOrderSection(catalog)
         }
         .fogScreen()
+    }
+
+    /// V5 (mockup "Order form, first order"): units are asked ONCE, on the first order — nothing
+    /// preselected, Place order waits. The answer goes to Defaults at the tap; later orders read it
+    /// there and never show this.
+    @ViewBuilder
+    private var unitsSection: some View {
+        if asksUnits {
+            Section {
+                Picker(String(localized: "Units"), selection: unitsBinding) {
+                    Text(String(localized: "Metric (m)")).tag("metric")
+                    Text(String(localized: "Imperial (ft)")).tag("imperial")
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Theme.card)
+            } header: {
+                sectionHeader(String(localized: "Units · required"))
+            } footer: {
+                WrappedText(String(localized: "Asked once. Saved to Defaults — you can change it there."),
+                            style: .footnote, color: .secondaryLabel)
+            }
+        }
+    }
+
+    private var unitsBinding: Binding<String> {
+        Binding(
+            get: { unitSystem },
+            set: { unit in
+                unitSystem = unit
+                OrderPrefs.setUnitSystem(unit)
+            }
+        )
     }
 
     /// Fog section title: 13pt semibold grey, sentence case. Concrete `Color.secondary`: in a Form
@@ -1683,43 +1667,34 @@ struct OrderSheet: View {
         }
     }
 
+    /// The package every order has unless the customer picks others (2D): its row carries the
+    /// style strip (as `DefaultsView.basePackageId`).
+    private static func basePackageId(_ catalog: CatalogResponse) -> String? {
+        (catalog.packages.first(where: \.isDefault) ?? catalog.packages.first)?.id
+    }
+
+    /// V5: the colour add-on, when it has styles to show — the strip under the 2D package. Without
+    /// styles it stays a plain switch in the Add-ons sheet.
+    private static func styleAddon(_ catalog: CatalogResponse) -> CatalogAddon? {
+        catalog.addons.first { $0.id == BrandStyles.colorAddonId && !($0.templates ?? []).isEmpty }
+    }
+
+    /// The add-ons of the Add-ons sheet and its summary row: all but the colour styles above.
+    private static func sheetAddons(_ catalog: CatalogResponse) -> [CatalogAddon] {
+        let style = styleAddon(catalog)?.id
+        return catalog.addons.filter { $0.id != style }
+    }
+
     private func packagesSection(_ catalog: CatalogResponse) -> some View {
         Section {
             Group {
                 // ĐA GÓI: khách chọn 2D / 3D / cả hai — check nhiều được, giá cộng dồn (checkmark thay
                 // cho radio để báo hiệu chọn-nhiều). Ít nhất một gói (nút Đặt hàng khoá khi rỗng).
                 ForEach(catalog.packages) { pkg in
-                    Button {
-                        if selectedPackages.contains(pkg.id) {
-                            selectedPackages.remove(pkg.id)
-                        } else {
-                            selectedPackages.insert(pkg.id)
-                        }
-                    } label: {
-                        HStack {
-                            Image(systemName: selectedPackages.contains(pkg.id) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(.tint)
-                                .accessibilityHidden(true)
-                            // Concrete colours: `.primary`/`.secondary` in a Button label = the tint (trap #45).
-                            Text(pkg.name)
-                                .foregroundStyle(Color.primary)
-                            Spacer()
-                            if pkg.id == Self.referralPackageId, referralCreditApplies {
-                                // F8: paid by the free 2D floor plan (banner on top).
-                                Text("$\(pkg.price)")
-                                    .strikethrough()
-                                    .foregroundStyle(Color.secondary)
-                                Text(String(localized: "Free"))
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(Theme.Badge.ok.fg)
-                            } else {
-                                Text("$\(pkg.price)")
-                                    .foregroundStyle(Color.secondary)
-                            }
-                        }
+                    packageRow(pkg)
+                    if pkg.id == Self.basePackageId(catalog), let color = Self.styleAddon(catalog) {
+                        styleStrip(color)
                     }
-                    // N17: chosen = the trait, ✗ only the tick's colour (the tick is hidden from VoiceOver).
-                    .accessibilityAddTraits(selectedPackages.contains(pkg.id) ? AccessibilityTraits.isSelected : AccessibilityTraits())
                 }
             }
             .listRowBackground(Theme.card)
@@ -1728,160 +1703,269 @@ struct OrderSheet: View {
         }
     }
 
-    private func addonsSection(_ catalog: CatalogResponse) -> some View {
-        Section {
-            Group {
-                ForEach(catalog.addons) { addon in
-                    Toggle(isOn: addonBinding(addon)) {
-                        HStack {
-                            Text(addon.name)
-                            Spacer()
-                            // F9b: colour is free (03/11) — "Free", ✗ "+$0".
-                            Text(addon.price == 0 ? String(localized: "Free") : "+$\(addon.price)")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    // Addon có picker mẫu (color/siteplan) + đang được chọn → hiện list mẫu cuộn ngang.
-                    if selectedAddons.contains(addon.id), let templates = addon.templates, !templates.isEmpty {
-                        templatePicker(addonId: addon.id, templates: templates)
-                    }
+    private func packageRow(_ pkg: CatalogPackage) -> some View {
+        Button {
+            if selectedPackages.contains(pkg.id) {
+                selectedPackages.remove(pkg.id)
+            } else {
+                selectedPackages.insert(pkg.id)
+            }
+        } label: {
+            HStack {
+                Image(systemName: selectedPackages.contains(pkg.id) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selectedPackages.contains(pkg.id) ? Theme.accentFill : Theme.ghostBorder)
+                    .accessibilityHidden(true)
+                // Concrete colours: `.primary`/`.secondary` in a Button label = the tint (trap #45).
+                Text(pkg.name)
+                    .foregroundStyle(Color.primary)
+                Spacer()
+                if pkg.id == Self.referralPackageId, referralCreditApplies {
+                    // F8: paid by the free 2D floor plan (banner on top).
+                    Text("$\(pkg.price)")
+                        .strikethrough()
+                        .foregroundStyle(Color.secondary)
+                    Text(String(localized: "Free"))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Theme.Badge.ok.fg)
+                } else {
+                    Text("$\(pkg.price)")
+                        .foregroundStyle(Color.secondary)
                 }
             }
+        }
+        // N17: chosen = the trait, ✗ only the tick's colour (the tick is hidden from VoiceOver).
+        .accessibilityAddTraits(selectedPackages.contains(pkg.id) ? AccessibilityTraits.isSelected : AccessibilityTraits())
+    }
+
+    /// V5 (mockup): the colour add-on shown as the 2D plan's style. "Default" = black & white = the
+    /// add-on off; a style = the add-on on with that style — exactly what the Add-ons switch and its
+    /// picker sent before (`selectedAddons` / `selectedTemplates`; the total reads them as ever).
+    /// The line under the tiles is the catalog's price for colour, ✗ a claim written in the app.
+    private func styleStrip(_ color: CatalogAddon) -> some View {
+        let tile = CatalogTemplate(id: BrandStyles.bwId, name: String(localized: "Default"),
+                                   imageUrl: color.bwImageUrl, contentType: nil)
+        return VStack(alignment: .leading, spacing: 6) {
+            TemplatePicker(templates: [tile] + (color.templates ?? []), selection: styleBinding(color), showsPreview: false)
+            WrappedText(color.price == 0
+                        ? String(localized: "Color styles are included in the price.")
+                        : String(localized: "Black & white is included. Each color style adds $\(color.price) to an order."),
+                        style: .footnote, color: .secondaryLabel)
+        }
+    }
+
+    private func styleBinding(_ color: CatalogAddon) -> Binding<String?> {
+        Binding(
+            get: { selectedAddons.contains(color.id) ? selectedTemplates[color.id] : BrandStyles.bwId },
+            set: { id in
+                guard let id else { return }
+                if id == BrandStyles.bwId {
+                    selectedAddons.remove(color.id)
+                    selectedTemplates.removeValue(forKey: color.id)
+                } else {
+                    selectedAddons.insert(color.id)
+                    selectedTemplates[color.id] = id
+                }
+            }
+        )
+    }
+
+    /// V5 (mockup): ONE row for the add-ons — what is on the order and what it adds — and "Change"
+    /// (or "Add") opens the sheet with the switches.
+    private func addonsSection(_ catalog: CatalogResponse) -> some View {
+        let chosen = Self.sheetAddons(catalog).filter { selectedAddons.contains($0.id) }
+        return Section {
+            Button {
+                showAddons = true
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(Self.addonsSummary(chosen))
+                        .foregroundStyle(Color.primary)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(chosen.isEmpty ? String(localized: "Add") : String(localized: "Change"))
+                        .foregroundStyle(Theme.accentText)
+                }
+            }
+            // ✗ open while Place order runs: the verify-email gate could then not present (one
+            // sheet at a time), as the Terms line below.
+            .disabled(isBusy)
             .listRowBackground(Theme.card)
+            .sheet(isPresented: $showAddons) {
+                addonsSheet(catalog)
+            }
         } header: {
             sectionHeader(String(localized: "Add-ons"))
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                // Express: chỉ CẢNH BÁO. App không đo được diện tích (mesh không có areaSqm) nên
-                // không tự chặn nhà lớn được — chủ app tự xử khi vẽ.
-                if selectedAddons.contains("express") {
-                    Text(String(localized: "⚡️ Express: delivered within 12 hours. Not available for homes over 5,000 sq ft (464 m²)."))
-                }
-                if selectedAddons.contains("tour") {
-                    Text(String(localized: "🏠 Virtual Tour: after ordering you'll add 1–3 photos per room — we pin them on your floor plan and you get a shareable interactive tour link."))
-                }
+            // Also here, ✗ only in the sheet: an add-on ticked by Defaults never opens it.
+            addonNotes
+        }
+    }
+
+    /// "Site plan, CAD File · +$4"; nothing chosen = "None". Prices are the catalog's.
+    private static func addonsSummary(_ chosen: [CatalogAddon]) -> String {
+        guard !chosen.isEmpty else { return String(localized: "None") }
+        let names = chosen.map(\.name).joined(separator: ", ")
+        let sum = chosen.reduce(0) { $0 + $1.price }
+        return sum == 0 ? names : names + " · +$\(sum)"
+    }
+
+    @ViewBuilder
+    private var addonNotes: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Express: chỉ CẢNH BÁO. App không đo được diện tích (mesh không có areaSqm) nên
+            // không tự chặn nhà lớn được — chủ app tự xử khi vẽ.
+            if selectedAddons.contains("express") {
+                Text(String(localized: "⚡️ Express: delivered within 12 hours. Not available for homes over 5,000 sq ft (464 m²)."))
+            }
+            if selectedAddons.contains("tour") {
+                Text(String(localized: "🏠 Virtual Tour: after ordering you'll add 1–3 photos per room — we pin them on your floor plan and you get a shareable interactive tour link."))
             }
         }
     }
 
-    private var preferencesSection: some View {
+    /// The Add-ons sheet (mockup "Add-ons"): the same switches the form had, same bindings.
+    private func addonsSheet(_ catalog: CatalogResponse) -> some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Group {
+                        ForEach(Self.sheetAddons(catalog)) { addon in
+                            Toggle(isOn: addonBinding(addon)) {
+                                HStack {
+                                    Text(addon.name)
+                                    Spacer()
+                                    // F9b: a free add-on reads "Free", ✗ "+$0".
+                                    Text(addon.price == 0 ? String(localized: "Free") : "+$\(addon.price)")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            // Addon có picker mẫu (siteplan) + đang được chọn → hàng mẫu cuộn ngang.
+                            if selectedAddons.contains(addon.id), let templates = addon.templates, !templates.isEmpty {
+                                templatePicker(addonId: addon.id, templates: templates)
+                            }
+                        }
+                    }
+                    .listRowBackground(Theme.sheet)
+                } footer: {
+                    addonNotes
+                }
+                Section {
+                    Button {
+                        showAddons = false
+                    } label: {
+                        Text(String(localized: "Done"))
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                    }
+                    .buttonStyle(FogPrimary())
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.sheet.ignoresSafeArea())
+            .navigationTitle(String(localized: "Add-ons"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    /// V5 (mockup): "Units, paper size and note come from Defaults." then ONE row that opens this
+    /// order's own note, files and logo switch. Server: `notes` has no "saved" twin — the note for
+    /// every order lives in Defaults and is joined in `submit` (`OrderPrefs.composedNote`).
+    private var noteAndFilesSection: some View {
         Section {
             Group {
-                Picker(String(localized: "Units"), selection: $unitSystem) {
-                    Text(String(localized: "Metric (m)")).tag("metric")
-                    Text(String(localized: "Imperial (ft)")).tag("imperial")
-                    Text(String(localized: "Both (ft & m)")).tag("both")
-                }
-                Picker(String(localized: "Language"), selection: $language) {
-                    ForEach(Self.languageOptions, id: \.self) { lang in
-                        // `verbatim`: a system-made name (N16), ✗ a catalog key.
-                        Text(verbatim: Self.languageLabel(lang)).tag(lang)
+                if showNoteAndFiles {
+                    noteField
+                    attachmentRows
+                } else {
+                    Button {
+                        showNoteAndFiles = true
+                    } label: {
+                        Label(String(localized: "Add a note or file for this order"), systemImage: "plus")
                     }
-                }
-                // 🔴 CHỮ "(không bắt buộc)"/"(optional)" ĐÃ BỎ Ở CẢ 4 Ô CỦA FORM NÀY (kiểu đặt tên
-                // tầng · ghi chú · đính kèm file · mã giảm giá) — chủ app chốt 2026-08-13. Trong
-                // form này KHÔNG có ô nào bắt buộc cả (nút Đặt hàng chỉ đòi chọn ít nhất một gói),
-                // nên dán nhãn "không bắt buộc" lên từng ô là lặp lại một điều đúng với tất cả.
-                // ✗ thêm lại cho riêng một ô: lúc đó ba ô còn lại trông như thể BẮT BUỘC.
-                TextField(String(localized: "Floor naming style"), text: $floorNaming)
-                    .onChange(of: floorNaming) { _, text in
-                        let cut = Self.cut(text, Self.maxFloorNaming)
-                        if cut != text { floorNaming = cut }
-                    }
-            }
-            .listRowBackground(Theme.card)
-        } header: {
-            sectionHeader(String(localized: "Preferences (saved for next time)"))
-        }
-    }
-
-    // Ghi chú TÁCH khỏi mục "lưu cho lần sau": server chỉ lưu gói/add-on/đơn vị/ngôn ngữ/kiểu
-    // tên tầng làm mặc định (orderDefaults), KHÔNG lưu `notes` — để chung header cũ là hứa sai.
-    private var noteSection: some View {
-        Section {
-            TextField(
-                String(localized: "Anything we should know?"),
-                text: $notes,
-                axis: .vertical
-            )
-            .lineLimit(3...6)
-            // N10: stops at the server's limit, no counter (a pasted wall of text is cut here,
-            // ✗ silently by the server, ✗ refused whole at Place order).
-            .onChange(of: notes) { _, text in
-                let cut = Self.cut(text, Self.maxNotes)
-                if cut != text { notes = cut }
-            }
-            .listRowBackground(Theme.card)
-        } header: {
-            sectionHeader(String(localized: "Note"))
-        }
-    }
-
-    private var attachmentsSection: some View {
-        Section {
-            Group {
-                brandLogoRow
-                ForEach(orderFiles) { file in
-                    HStack {
-                        Image(systemName: "doc.fill").foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        Text(file.name).lineLimit(1)
-                        Spacer()
-                        Button {
-                            orderFiles.removeAll { $0.id == file.id }
-                        } label: {
-                            // N17: a named 44pt target (was the bare ~17pt icon), row height kept
-                            // (negative padding: the hit shape uses the row's own space). Less to
-                            // the left: ✗ over the end of a long file name (a tap there removes).
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                                .padding(EdgeInsets(top: 14, leading: 10, bottom: 14, trailing: 18))
-                                .contentShape(Rectangle())
-                                .padding(EdgeInsets(top: -14, leading: -10, bottom: -14, trailing: -18))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "Remove attachment"))
-                    }
-                }
-                Button {
-                    fileUploadError = nil
-                    showFileImporter = true
-                } label: {
-                    if uploadingFile {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text(String(localized: "Uploading…")).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Label(String(localized: "Add a file (logo, PDF…)"), systemImage: "paperclip")
-                    }
-                }
-                // Khoá theo TRẦN SERVER: order route nhận tối đa `Self.maxOrderFiles` file. Chặn ở
-                // đây thì khách không bao giờ rơi vào ca "gửi 11 file, server chỉ nhận 10" —
-                // trước đây server CẮT LẶNG LẼ, tức file thứ 11 không ai thấy mà cũng không ai báo.
-                .disabled(uploadingFile || isBusy || orderFiles.count >= Self.maxOrderFiles)
-                .fileImporter(
-                    isPresented: $showFileImporter,
-                    allowedContentTypes: [.image, .pdf],
-                    allowsMultipleSelection: false
-                ) { result in
-                    handleFilePick(result)
-                }
-                if let fileUploadError {
-                    Text(fileUploadError).font(.footnote).foregroundStyle(.red)
                 }
             }
             .listRowBackground(Theme.card)
         } header: {
-            sectionHeader(String(localized: "Attachments"))
+            WrappedText(String(localized: "Units, paper size and note come from Defaults."),
+                        style: .footnote, color: .secondaryLabel)
         } footer: {
-            // Câu mời "Gửi thêm logo hoặc file cho đội vẽ nếu cần — ảnh hoặc PDF." ĐÃ XOÁ
-            // 2026-08-13 (chủ app): nút ngay trên đã ghi "Thêm file (logo, PDF…)", nói lại
-            // lần nữa là hai dòng cho một việc.
             // 🔴 CẢNH BÁO TRẦN THÌ GIỮ — nó là thứ DUY NHẤT giải thích vì sao nút thêm file
             // bỗng xám khi đủ 10 file. Bỏ nốt nó là nút chết không lý do (xem `.disabled`).
             if orderFiles.count >= Self.maxOrderFiles {
                 Text(String(localized: "Maximum \(Self.maxOrderFiles) files per order."))
             }
+        }
+    }
+
+    private var noteField: some View {
+        TextField(
+            String(localized: "Anything we should know?"),
+            text: $notes,
+            axis: .vertical
+        )
+        .lineLimit(3...6)
+        // N10: stops at the limit, no counter (a pasted wall of text is cut here, ✗ silently by
+        // the server, ✗ refused whole at Place order).
+        .onChange(of: notes) { _, text in
+            let cut = Self.cut(text, Self.maxNotes)
+            if cut != text { notes = cut }
+        }
+    }
+
+    @ViewBuilder
+    private var attachmentRows: some View {
+        brandLogoRow
+        ForEach(orderFiles) { file in
+            HStack {
+                Image(systemName: "doc.fill").foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(file.name).lineLimit(1)
+                Spacer()
+                Button {
+                    orderFiles.removeAll { $0.id == file.id }
+                } label: {
+                    // N17: a named 44pt target (was the bare ~17pt icon), row height kept
+                    // (negative padding: the hit shape uses the row's own space). Less to
+                    // the left: ✗ over the end of a long file name (a tap there removes).
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        .padding(EdgeInsets(top: 14, leading: 10, bottom: 14, trailing: 18))
+                        .contentShape(Rectangle())
+                        .padding(EdgeInsets(top: -14, leading: -10, bottom: -14, trailing: -18))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Remove attachment"))
+            }
+        }
+        Button {
+            fileUploadError = nil
+            showFileImporter = true
+        } label: {
+            if uploadingFile {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(String(localized: "Uploading…")).foregroundStyle(.secondary)
+                }
+            } else {
+                Label(String(localized: "Add a file (logo, PDF…)"), systemImage: "paperclip")
+            }
+        }
+        // Khoá theo TRẦN SERVER: order route nhận tối đa `Self.maxOrderFiles` file. Chặn ở
+        // đây thì khách không bao giờ rơi vào ca "gửi 11 file, server chỉ nhận 10" —
+        // trước đây server CẮT LẶNG LẼ, tức file thứ 11 không ai thấy mà cũng không ai báo.
+        .disabled(uploadingFile || isBusy || orderFiles.count >= Self.maxOrderFiles)
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: [.image, .pdf],
+            allowsMultipleSelection: false
+        ) { result in
+            handleFilePick(result)
+        }
+        if let fileUploadError {
+            Text(fileUploadError).font(.footnote).foregroundStyle(.red)
         }
     }
 
@@ -1968,7 +2052,8 @@ struct OrderSheet: View {
             .buttonStyle(FogPrimary(busy: isBusy))
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
-            .disabled(isBusy || selectedPackages.isEmpty || uploadingFile)
+            // V5: + the units question of a first order (`unitsSection`).
+            .disabled(isBusy || selectedPackages.isEmpty || uploadingFile || unitSystem.isEmpty)
         } footer: {
             // Nhánh KHÔNG-free ("Sau khi đặt sẽ có link thanh toán bảo mật (Stripe/PayPal)")
             // ĐÃ XOÁ 2026-08-13 (chủ app). Việc "trả tiền ở bước sau" vẫn được nói ở màn
@@ -2024,8 +2109,8 @@ struct OrderSheet: View {
                     Text(String(localized: "By placing this order you agree to the Terms and Conditions."))
                         .font(.footnote)
                         .foregroundStyle(Theme.accentText)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 // N14 review: ✗ open while Place order runs — the verify-email gate could then not
                 // present over it (one sheet at a time) when the order's answer says "verify first".
@@ -2253,6 +2338,8 @@ struct OrderSheet: View {
     }
 
     private func submit() {
+        // V5: no units yet = the button is disabled; a backstop for any other way in.
+        guard !unitSystem.isEmpty else { return }
         isBusy = true
         errorMessage = nil
         tappedForm = formState
@@ -2270,7 +2357,13 @@ struct OrderSheet: View {
         let filesSnapshot = orderFiles.map { ["name": $0.name, "url": $0.url] }
         // N10: within the server's limits (the fields above stop there already; the property name
         // and the coupon come from elsewhere and are cut only here).
-        let notesSnapshot = Self.cut(notes, Self.maxNotes)
+        // V5: the note sent = Defaults' lines (paper size, orientation, custom style colours: no
+        // field on the server yet), Defaults' note, then this order's — composed HERE, at the tap.
+        let color = BrandStyles.colorAddonId
+        let notesSnapshot = OrderPrefs.composedNote(
+            orderNote: Self.cut(notes, Self.maxNotes),
+            colorTemplate: selectedAddons.contains(color) ? templatesSnapshot[color] : nil
+        )
         let unitSnapshot = unitSystem
         let languageSnapshot = language
         let floorNamingSnapshot = Self.cut(floorNaming, Self.maxFloorNaming)

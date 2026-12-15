@@ -6984,6 +6984,102 @@
     "es": "Aun así puedes cambiarlos en cada pedido.",
     "nl": "Je kunt ze per bestelling nog steeds wijzigen."
    }
+  },
+  {
+   "key": "Units · required",
+   "translations": {
+    "vi": "Đơn vị đo · bắt buộc",
+    "fr": "Unités · obligatoire",
+    "de": "Einheiten · erforderlich",
+    "cs": "Jednotky · povinné",
+    "sk": "Jednotky · povinné",
+    "es": "Unidades · obligatorio",
+    "nl": "Eenheden · verplicht"
+   }
+  },
+  {
+   "key": "Asked once. Saved to Defaults — you can change it there.",
+   "translations": {
+    "vi": "Chỉ hỏi một lần. Lưu vào Mặc định — bạn đổi được ở đó.",
+    "fr": "Demandé une seule fois. Enregistré dans Préférences — vous pouvez le modifier là.",
+    "de": "Nur einmal gefragt. In Vorgaben gespeichert — dort können Sie es ändern.",
+    "cs": "Ptáme se jen jednou. Uloží se do Předvoleb — tam to můžete změnit.",
+    "sk": "Pýtame sa len raz. Uloží sa do Predvolieb — tam to môžete zmeniť.",
+    "es": "Se pregunta una sola vez. Se guarda en Preferencias; puedes cambiarlo allí.",
+    "nl": "Eenmalig gevraagd. Bewaard in Voorkeuren — daar kun je het wijzigen."
+   }
+  },
+  {
+   "key": "Default",
+   "translations": {
+    "vi": "Mặc định",
+    "fr": "Par défaut",
+    "de": "Standard",
+    "cs": "Výchozí",
+    "sk": "Predvolené",
+    "es": "Predeterminado",
+    "nl": "Standaard"
+   }
+  },
+  {
+   "key": "Color styles are included in the price.",
+   "translations": {
+    "vi": "Các kiểu màu đã gồm trong giá.",
+    "fr": "Les styles en couleur sont inclus dans le prix.",
+    "de": "Farbstile sind im Preis inbegriffen.",
+    "cs": "Barevné styly jsou v ceně.",
+    "sk": "Farebné štýly sú v cene.",
+    "es": "Los estilos de color están incluidos en el precio.",
+    "nl": "Kleurstijlen zijn bij de prijs inbegrepen."
+   }
+  },
+  {
+   "key": "Change",
+   "translations": {
+    "vi": "Thay đổi",
+    "fr": "Modifier",
+    "de": "Ändern",
+    "cs": "Změnit",
+    "sk": "Zmeniť",
+    "es": "Cambiar",
+    "nl": "Wijzigen"
+   }
+  },
+  {
+   "key": "None",
+   "translations": {
+    "vi": "Không có",
+    "fr": "Aucune",
+    "de": "Keine",
+    "cs": "Žádné",
+    "sk": "Žiadne",
+    "es": "Ninguno",
+    "nl": "Geen"
+   }
+  },
+  {
+   "key": "Add a note or file for this order",
+   "translations": {
+    "vi": "Thêm ghi chú hoặc file cho đơn này",
+    "fr": "Ajouter une note ou un fichier à cette commande",
+    "de": "Anmerkung oder Datei zu dieser Bestellung hinzufügen",
+    "cs": "Přidat poznámku nebo soubor k této objednávce",
+    "sk": "Pridať poznámku alebo súbor k tejto objednávke",
+    "es": "Añadir una nota o un archivo a este pedido",
+    "nl": "Opmerking of bestand aan deze bestelling toevoegen"
+   }
+  },
+  {
+   "key": "Units, paper size and note come from Defaults.",
+   "translations": {
+    "vi": "Đơn vị đo, khổ giấy và ghi chú lấy từ Mặc định.",
+    "fr": "Les unités, le format de papier et la note viennent de Préférences.",
+    "de": "Einheiten, Papierformat und Anmerkung stammen aus den Vorgaben.",
+    "cs": "Jednotky, formát papíru a poznámka se berou z Předvoleb.",
+    "sk": "Jednotky, formát papiera a poznámka sa berú z Predvolieb.",
+    "es": "Las unidades, el tamaño de papel y la nota vienen de Preferencias.",
+    "nl": "Eenheden, papierformaat en opmerking komen uit Voorkeuren."
+   }
   }
  ],
  "infoplist": {
