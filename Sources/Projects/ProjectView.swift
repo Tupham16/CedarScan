@@ -311,7 +311,10 @@ struct ProjectView: View {
                 //
                 // ⇒ Việc "quét bổ sung không tính thêm phí" nay CHỈ nói ở tab Learn (mục Hỏi đáp về
                 // đơn hàng). Đừng nhét lại vào màn này: chủ app đã nhìn cả hai câu trên máy và bỏ cả hai.
+                // V5 (mockup "Property"): "3 scans · <order number>", then the scans as flat ruled
+                // rows. The header is a ROW, ✗ a Section header: a plain list pins those.
                 List {
+                    scansHeader
                     ForEach(scans) { record in
                         ScanRow(
                             store: store,
@@ -321,9 +324,10 @@ struct ProjectView: View {
                                 recordToRename = record
                             }
                         )
-                        .listRowBackground(Theme.card)
+                        .fogCardRow()
                     }
                 }
+                .listStyle(.plain)
                 .fogScreen()
             }
         }
@@ -757,6 +761,26 @@ struct ProjectView: View {
         }
     }
 
+    /// V5: the property at a glance, and the list's title.
+    private var scansHeader: some View {
+        var summary = String(localized: "\(scans.count) scan(s)")
+        if let number = projectOrderNumber {
+            summary += " · " + number
+        }
+        return VStack(alignment: .leading, spacing: 18) {
+            Text(summary)
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+            Text(String(localized: "Scans"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.secondary)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .listRowBackground(Theme.bg)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 6, leading: 24, bottom: 4, trailing: 24))
+    }
+
     private var bottomButtons: some View {
         VStack(spacing: 8) {
             unsupportedNote
@@ -820,10 +844,12 @@ struct ProjectView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                 }
-                .buttonStyle(FogTint())
+                // V5 (mockup): "Send extra scan" is a text button under "Scan more". A property
+                // with no order yet keeps the outlined pill: "Order Floor Plan" is its main action.
+                .buttonStyle(FogTint(text: projectOrderNumber != nil))
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, 24)
         .padding(.bottom, 8)
         .background(.ultraThinMaterial)
     }

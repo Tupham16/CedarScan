@@ -438,15 +438,21 @@ struct OrdersView: View {
     }
 
     /// Hàng nút lọc theo trạng thái + số đếm. Cuộn ngang để không tràn trên máy nhỏ.
+    /// V5 (mockup "Orders"): underline tabs over a 1pt rule, ✗ chips.
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 20) {
                 ForEach(visibleFilters) { f in
                     filterChip(f)
                 }
             }
-            .padding(.horizontal)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 24)
+        }
+        .overlay(alignment: .bottom) {
+            Theme.hairline
+                .frame(height: 1)
+                .padding(.horizontal, 24)
+                .allowsHitTesting(false)
         }
     }
 
@@ -455,18 +461,25 @@ struct OrdersView: View {
     private func filterChip(_ f: OrderFilter) -> some View {
         let count = searchedOrders.filter { f.matches($0.status) }.count
         let isOn = filter == f
-        // Fog chip: selected = soft badge colours; others = card + hairline.
-        let chip = Capsule()
+        // Ink tab: the chosen one in ink with a 2pt underline, the others grey; the count beside it.
         return Button {
             filter = f
         } label: {
-            Text("\(f.title) (\(count))")
-                .font(.subheadline.weight(isOn ? .semibold : .medium))
-                .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(chip.fill(isOn ? Theme.Badge.soft.bg : Theme.card))
-                .overlay(chip.strokeBorder(isOn ? Color.clear : Theme.hairline, lineWidth: 1))
-                .foregroundStyle(isOn ? Theme.Badge.soft.fg : Color.primary)
+            HStack(spacing: 6) {
+                Text(f.title)
+                    .font(.subheadline.weight(isOn ? .semibold : .medium))
+                    .foregroundStyle(isOn ? Color.primary : Color.secondary)
+                Text("\(count)")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.secondary)
+            }
+            .frame(minHeight: 44)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(isOn ? Color.primary : Color.clear)
+                    .frame(height: 2)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         // N17: the chosen filter was shown by colour only. Both branches typed (see
@@ -527,29 +540,24 @@ struct OrdersView: View {
             guard path.isEmpty else { return }
             path.append(OrderRoute(orderId: order.orderId, title: name, customerId: account.customer?.id))
         } label: {
-            // Card height = its content (owner 26/09, mockup 49 A): ✗ a min height, it left a gap
-            // between the address and the date.
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 10) {
+            // V5 (mockup "Orders"): a flat row — address, date under it, status and a chevron at
+            // the end (as `HomeView.projectRow`).
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
                     CardAddress(lines: lines)
-                    Spacer(minLength: 8)
-                    if !badgeBelow {
+                    dateLine(order)
+                    if badgeBelow {
                         StatusBadge(status: order.status)
                     }
                 }
-                HStack(alignment: .bottom, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        dateLine(order)
-                        if badgeBelow {
-                            StatusBadge(status: order.status)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                if !badgeBelow {
+                    StatusBadge(status: order.status)
                 }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }

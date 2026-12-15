@@ -95,9 +95,12 @@ struct FogPrimary: ButtonStyle {
 }
 
 /// Outline pill (`ghostBorder`, primary label). Ink has one secondary look: the same as `FogGhost`.
+/// `text`: the mockup's text button — accent label, no outline (Property: "Send extra scan").
 struct FogTint: ButtonStyle {
+    var text = false
+
     func makeBody(configuration: Configuration) -> some View {
-        FogButtonBody(configuration: configuration, solid: false)
+        FogButtonBody(configuration: configuration, solid: false, text: text)
     }
 }
 
@@ -113,6 +116,7 @@ private struct FogButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let solid: Bool
     var busy = false
+    var text = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -121,7 +125,7 @@ private struct FogButtonBody: View {
             .foregroundStyle(foreground)
             .background(shape.fill(fill))
             .overlay {
-                if !solid {
+                if !solid && !text {
                     shape.strokeBorder(Theme.ghostBorder, lineWidth: 1)
                 }
             }
@@ -134,6 +138,7 @@ private struct FogButtonBody: View {
 
     private var foreground: Color {
         guard colored else { return Theme.inactive }
+        if text { return Theme.accentText }
         return solid ? Theme.onAccent : .primary
     }
 

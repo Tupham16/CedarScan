@@ -82,6 +82,8 @@ struct HomeView: View {
     @State private var pendingSaveError: String?
     /// Chữ trong ô tìm kiếm (`.searchable`). CHỈ lọc phần hiển thị — không đụng gì tới `store`.
     @State private var searchText = ""
+    /// V5: the search field is open (the toolbar's magnifying glass opens it).
+    @State private var searchPresented = false
     @State private var showGuide = false
     /// Người dùng ĐÃ BẤM nút "Bắt đầu quét" trong guide. Tách khỏi việc "sheet đang mở" vì nút
     /// "Đóng" cũng dismiss cùng một sheet — gộp một cờ thì đóng guide sẽ tự nhảy vào màn quét.
@@ -109,7 +111,8 @@ struct HomeView: View {
                     mainList
                 }
             }
-            .navigationTitle("CedarScan")
+            // V5 (mockup "Home"): the title names the list; the section header under it is gone.
+            .navigationTitle(String(localized: "Properties"))
             // 🔴 Ô TÌM KIẾM PHẢI GẮN Ở ĐÂY — CÙNG CẤP VỚI `.navigationTitle`, TUYỆT ĐỐI KHÔNG
             // GẮN VÀO TRONG `mainList`.
             //
@@ -130,11 +133,24 @@ struct HomeView: View {
             // hiện (trước đây nhánh `emptyState` không có nó). Vô hại và đúng chuẩn iOS — Mail,
             // Files, Ảnh đều bày ô tìm kiếm trên màn rỗng. Đừng "sửa cho đẹp" bằng cách nhét lại
             // modifier này vào trong nhánh điều kiện.
+            // V5 (mockup "Home": a round search button, no field under the title): same modifier,
+            // same place — only the drawer hides until asked for (the button below, or a pull down).
             .searchable(
                 text: $searchText,
-                placement: .navigationBarDrawer(displayMode: .always),
+                isPresented: $searchPresented,
+                placement: .navigationBarDrawer(displayMode: .automatic),
                 prompt: String(localized: "Search homes and scans")
             )
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        searchPresented = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel(String(localized: "Search homes and scans"))
+                }
+            }
             // (`SafeAreaRepair` — ba phát "sửa-từ-ngoài" bắn từ onAppear của màn này — ĐÃ XOÁ HẲN
             // ở 2.13. Nó được ĐO là TRƠ: lúc đang lỗi, `fix 9` cho biết nó đã chạy 9 lượt và cú
             // bắn tay bỏ mọi cổng cũng không sửa được gì. Xoá cùng lượt với bản vá lớp phủ vì cổng
@@ -554,13 +570,12 @@ struct HomeView: View {
                 .listSectionSeparator(.hidden) // grouped: its implicit section draws hairlines
             }
             if !visibleProjects.isEmpty {
+                // V5: no "Properties" header — it is the screen's title.
                 Section {
                     ForEach(visibleProjects) { project in
                         projectRow(project)
                             .fogCardRow()
                     }
-                } header: {
-                    sectionHeader(String(localized: "Properties"))
                 }
                 .listSectionSeparator(.hidden)
             }
@@ -627,110 +642,69 @@ struct HomeView: View {
     /// list nhiều tầng, CI từng chết vì "Swift type-check timeout" (xem `OrdersView.filterChip`,
     /// `ScanAddressView.projectRow`).
     ///
-    /// Dòng phụ nay TÁCH RÕ ĐÃ ĐẶT / CHƯA ĐẶT — xem `projectCountLine`.
     private func projectRow(_ project: ScanProject) -> some View {
         // `let` cục bộ + `return` tường minh — khuôn bắt buộc, xem khối trên. Dòng đếm được dựng
         // Ở ĐÂY (String, ✗ View) để `Text(...)` bên dưới vẫn là một biểu thức tầm thường.
         let scans = store.scans(in: project)
-        let countLine = Self.projectCountLine(scans)
-        // "N new" = scans not ordered yet; same "ordered" rule as `projectCountLine`.
+        let created = project.createdAt.formatted(date: .abbreviated, time: .omitted)
+        // V5 (mockup "Home"): "3 scans · 12 Dec 2026". The creation date stays (owner 17/09); the
+        // ordered / not ordered split of 19/08 is now "N new" alone (= not ordered, same rule).
+        let countLine = String(localized: "\(scans.count) scan(s)") + " · " + created
+        // "N new" = scans not ordered yet; `cloudOrderNumber == nil`.
         let newCount = scans.filter { $0.cloudOrderNumber == nil }.count
         // Orders v2 B: its order is not paid yet (mockup 39: a small badge under the count line;
         // beside "N new" it squeezed the count line into two).
         let awaiting = scans.contains { store.isAwaitingPayment($0) }
-        let created = project.createdAt.formatted(date: .abbreviated, time: .omitted)
-        // Card since 2.52 (mockup 48; 2.53: no min height, mockup 49 A): street bold + rest of the address grey, "N new" beside the
-        // street; date, count line and awaiting mark at the bottom; trash in the bottom-right
-        // corner, OVER the open button (its own 44pt target — the meta lines keep clear of it).
+        // V5 (mockup "Home"): a flat row — address, "N scans · date" (+ the awaiting mark), the
+        // "N new" status and a chevron at the end. No trash ON the row any more: delete = a swipe
+        // (below) or the "…" menu inside the property; both open the same confirm alert.
         return Button {
             path.append(project)
         } label: {
-            // Card height = its content (owner 26/09, mockup 49 A): ✗ a min height, it left a gap.
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
                     CardAddress(lines: AddressLines(project.name))
-                    // Nuốt hết chỗ trống giữa chữ và nhãn, và `contentShape` bên dưới biến nó
-                    // thành vùng chạm — không thì chạm vào khoảng trắng giữa dòng là rơi tọt.
-                    Spacer(minLength: 8)
-                    if newCount > 0 {
-                        FogBadge(String(localized: "\(newCount) new"), .soft)
-                            .padding(.trailing, 12)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    // Creation date — owner asked 17/09; a restyle must keep it.
-                    Text(created)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                     Text(countLine)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                     if awaiting {
                         AwaitingPaymentMark()
-                            .padding(.top, 5)
+                            .padding(.top, 2)
                     }
                 }
-                // Clear of the trash button laid over the bottom-right corner.
-                .padding(.trailing, 44)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Nuốt hết chỗ trống giữa chữ và nhãn, và `contentShape` bên dưới biến nó
+                // thành vùng chạm — không thì chạm vào khoảng trắng giữa dòng là rơi tọt.
+                Spacer(minLength: 8)
+                if newCount > 0 {
+                    FogBadge(String(localized: "\(newCount) new"), .soft)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
-        // 🔴 PHẢI KHAI KIỂU NÚT TƯỜNG MINH CHO CẢ HAI NÚT, VÀ PHẢI LÀ CÙNG MỘT KIỂU.
-        // Kiểu MẶC ĐỊNH của một `Button` nằm trong `List` biến TOÀN BỘ DÒNG thành vùng chạm
-        // của nó — hai nút mặc định trong một dòng nghĩa là chạm chỗ nào cũng nổ CẢ HAI (vừa
-        // mở dự án vừa hiện hộp xoá). `.plain` tắt hành vi đó: mỗi nút chỉ ăn vùng của chính
-        // nó. Chọn `.plain` chứ ✗ `.borderless` cho cả hai vì `.plain` KHÔNG nhuộm nhãn theo
-        // accent — the row sets its own colours (primary/secondary text, soft badge, grey
-        // trash), a tinting style would fight them.
+        // `.plain`: the default style of a Button in a List tints the label with the accent; the
+        // row sets its own colours.
         // ⚠ Giá phải trả, chấp nhận: không còn dải xám nhấn-cả-dòng như `NavigationLink`.
         // Khách vẫn thấy phản hồi ngay vì màn được đẩy tức thì.
         .buttonStyle(.plain)
-        .overlay(alignment: .bottomTrailing) {
+        // ✗ full swipe, ✗ `role: .destructive`: it only opens the confirm alert (`projectToDelete`);
+        // a destructive role would slide the row away before the customer has answered.
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button {
                 projectToDelete = project
             } label: {
-                Image(systemName: "trash")
-                    // GREY, never red — owner 13/08: same colour as the unselected tab icons
-                    // (`Theme.inactive`, see `CedarTabBar`). ✗ `.tint`: an accent trash reads as
-                    // a primary action. It only opens the confirm alert (`projectToDelete`).
-                    .foregroundStyle(Theme.inactive)
-                    // Ô chạm 44pt (mức tối thiểu của Apple) — icon thùng rác chỉ ~17pt, để trần
-                    // thì phải chạm rất chính xác, mà ngay bên trái nó là nút MỞ dự án: chạm
-                    // trượt ở đây không phải "bấm hụt" mà là "đi nhầm màn".
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                Label(String(localized: "Delete property"), systemImage: "trash")
             }
-            .buttonStyle(.plain) // cùng lý do với nút trên — xem khối 🔴 ở đó
-            .accessibilityLabel(String(localized: "Delete property"))
+            .tint(.red)
         }
     }
 
-    /// Dòng phụ của một dự án ở trang chủ: **tổng · đã đặt · chưa đặt** — chủ app chốt 19/08
-    /// (*"từng dự án nên hiện rõ số bản quét chưa đặt và số bản quét đã đặt"*).
-    ///
-    /// Vì sao nó đáng chỗ trên màn hình: từ khi có luật "1 dự án 1 đơn", một dự án có thể vừa
-    /// chứa bản quét đã nằm trong đơn vừa chứa bản quét mới quét thêm. Con số "chưa đặt" chính là
-    /// thứ khách cần bấm **Gửi bổ sung bản quét** — nút đáy `ProjectView` cũng in đúng con số đó
-    /// (`orderableScans.count`). Trước bản này khách phải mở dự án ra mới biết.
-    ///
-    /// 🔴 CÙNG MỘT ĐỊNH NGHĨA "ĐÃ ĐẶT" VỚI CẢ APP: `cloudOrderNumber != nil` — y hệt
-    /// `ScanRow` (nhãn "Đã đặt"), `ProjectView.orderableScans` và `OrderSheet.otherScans`.
-    /// ✗ đổi sang hỏi server: dòng này phải đúng cả khi máy mất mạng, và `cloudOrderNumber` do
-    /// `SupplementSheet.stamp()`/`OrderSheet` đóng dấu xuống `meta.json` nên nó trả lời OFFLINE.
-    /// (Đây là chỗ đọc trạng thái "đã đặt" thứ NĂM — bốn chỗ cũ liệt ở §MULTI-ACCOUNT của
-    /// handoff. Ai đổi luật đóng dấu thì phải soi cả năm.)
-    ///
-    /// Dự án RỖNG giữ nguyên câu cũ ("0 bản quét"): in "0 đã đặt · 0 chưa đặt" là ba con số 0
-    /// nằm cạnh nhau, không nói thêm được gì.
-    private static func projectCountLine(_ scans: [ScanRecord]) -> String {
-        guard !scans.isEmpty else {
-            return String(localized: "0 scan(s)")
-        }
-        let ordered = scans.filter { $0.cloudOrderNumber != nil }.count
-        let pending = scans.count - ordered
-        return String(localized: "\(scans.count) scan(s) · \(ordered) ordered · \(pending) not ordered")
-    }
+    // `projectCountLine` ("N scans · N ordered · N not ordered", owner 19/08) left with V5: the row
+    // says "N scan(s) · date" and "N new" (= not ordered: `cloudOrderNumber == nil`, the one
+    // definition of "ordered" in the app — `ScanRow`, `ProjectView.orderableScans`, `OrderSheet`).
 
     // KHÔNG lọc bản quét đã đặt ra khỏi danh sách này. Từng thử và đó là lỗi CHẶN: `ScanRow` là
     // NavigationLink DUY NHẤT tới ScanDetailView, và `store.delete` chỉ được gọi từ swipe của
@@ -856,23 +830,26 @@ struct ScanRow: View {
 
     var body: some View {
         NavigationLink(value: record) {
-            HStack(spacing: 12) {
-                // Fog icon tile: 3D block on `thumbBg`.
-                Image(systemName: "cube")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.thumbLine)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.thumbBg, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    // N17: decoration — VoiceOver read "cube" before every scan name.
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    nameLine
+            // V5 (mockup "Property"): name, date under it, status at the end; no icon tile.
+            // Accessibility sizes: the status under the name — beside it a long one ("Zahlung
+            // ausstehend") squeezed the name to a few letters a line (Orders v2 B review).
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(record.name)
+                        .font(.callout.weight(.semibold))
+                    if typeSize.isAccessibilitySize {
+                        badges
+                    }
                     Text(subtitle)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize {
+                    badges
+                }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
         }
         // ✗ full swipe (the default): an overshoot while reaching "Rename" deleted a 10–30 min
         // scan at once, with no confirm (`ScanStore.delete` removes the folder).
@@ -929,25 +906,6 @@ struct ScanRow: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Accessibility sizes: the badge under the name — beside it a long one ("Zahlung ausstehend")
-    /// squeezed the name to a few letters a line and ran past the card (Orders v2 B review).
-    @ViewBuilder
-    private var nameLine: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(record.name)
-                    .font(.callout.weight(.semibold))
-                badges
-            }
-        } else {
-            HStack(spacing: 8) {
-                Text(record.name)
-                    .font(.callout.weight(.semibold))
-                badges
-            }
-        }
-    }
-
     @ViewBuilder
     private var badges: some View {
         // Nhãn CHỮ chứ không chỉ icon: mở dự án ra phải đọc được NGAY tầng nào đã đặt
@@ -974,26 +932,12 @@ struct ScanRow: View {
         }
     }
 
+    /// V5 (mockup): the date and time; the constant "3D mesh" in front of it is gone (every scan
+    /// is one since 11/08). Old RoomPlan scans still show their measured area.
     private var subtitle: String {
-        var parts = [
-            typePart,
-            record.createdAt.formatted(date: .abbreviated, time: .shortened),
-        ]
-        if let area = record.areaSqm, area > 0 {
-            parts.insert(String(format: "%.0f m²", area), at: 1)
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    /// Bản quét mesh không có `roomCount` ý nghĩa (luôn 0) — hiện LOẠI thay vì "0 phòng".
-    /// (Nhãn mức nét đã bỏ 2026-07-31 cùng picker: chỉ còn MỘT mức nên nó chỉ là chữ thừa.)
-    ///
-    /// 🔴 Hằng số, ✗ còn rẽ nhánh theo `captureType` — trường đó xoá 11/08 cùng RoomPlan. Hai
-    /// nhánh cũ ("Video khảo sát" và "N phòng" của RoomPlan) không còn bản quét nào rơi vào:
-    /// đường TẠO của chúng chết từ 2026-07-19/20. Bản quét CŨ trên máy nay cũng hiện "Mesh 3D" —
-    /// hơi sai với chúng, nhưng chủ app là người duy nhất còn giữ và đã chốt bóc sạch RoomPlan.
-    private var typePart: String {
-        String(localized: "3D mesh")
+        let date = record.createdAt.formatted(date: .abbreviated, time: .shortened)
+        guard let area = record.areaSqm, area > 0 else { return date }
+        return date + " · " + String(format: "%.0f m²", area)
     }
 }
 

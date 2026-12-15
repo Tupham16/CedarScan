@@ -147,7 +147,8 @@ struct OrderDetailView: View {
             followUps(order)
             cancelRow(order)
         }
-        .padding(.horizontal, 16)
+        // Ink: 8 here + the blocks' own 16 = the 24pt screen margin.
+        .padding(.horizontal, 8)
         .padding(.top, 6)
         // 🔴 Room for `CedarTabBar`: the TabView's inset does not reach a pushed screen
         // (`CedarTabBar.reservedHeight`). Padding, ✗ a second `.safeAreaInset` — same choice as
@@ -385,12 +386,13 @@ struct OrderDetailView: View {
     private func deliverables(_ order: OrderDTO) -> some View {
         if order.status == "delivered" {
             if let url = httpsURL(order.deliveredUrl) {
+                // V5 (mockup "Order detail"): the screen's main action = the solid pill.
                 Link(destination: url) {
                     Label(String(localized: "Download deliverables"), systemImage: "arrow.down.circle")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
-                .buttonStyle(FogTint())
+                .buttonStyle(FogPrimary())
             }
         }
     }
@@ -1014,9 +1016,9 @@ struct OrderDetailView: View {
         Text(title)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 16)
             .padding(.top, 18)
-            .padding(.bottom, 8)
+            .padding(.bottom, 4)
     }
 
     /// 1px divider inside a card.
@@ -1037,12 +1039,15 @@ enum PayFirstCopy {
 }
 
 private extension View {
-    /// Fog card outside a List: radius 16 + hairline border (`fogCardRow` draws the same in a List).
+    /// A block outside a List (Ink): flat on the screen background, closed by a 1pt rule — what
+    /// `fogCardRow` draws in a List. (Until 2.79 a card, radius 16 + border: the name stays.)
     func detailCard() -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        return self
+        self
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(Theme.card))
-            .overlay(shape.strokeBorder(Theme.hairline, lineWidth: 1))
+            .overlay(alignment: .bottom) {
+                Theme.hairline
+                    .frame(height: 1)
+                    .padding(.horizontal, 16)
+            }
     }
 }
