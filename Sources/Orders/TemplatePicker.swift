@@ -7,6 +7,9 @@ struct TemplatePicker: View {
     let templates: [CatalogTemplate]
     /// The picked template id (nil = none yet).
     @Binding var selection: String?
+    /// The large picture of the picked template under the row. V5: false in the order form and
+    /// Defaults (mockup: tiles only); "Add to this order" keeps it.
+    var showsPreview = true
     /// F9: a style picked before the row appeared (My brand's, the last order's) can sit past the
     /// screen edge — the row opens scrolled to it.
     @State private var scrolledTo: String?
@@ -14,6 +17,9 @@ struct TemplatePicker: View {
     @State private var pdfPages: [String: UIImage] = [:]
 
     private static let pdfType = "application/pdf"
+    /// V5 (mockup): 72pt tiles on white, radius 14, a 2pt ink ring on the picked one.
+    private static let tile: CGFloat = 72
+    private static var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -25,17 +31,21 @@ struct TemplatePicker: View {
                         } label: {
                             VStack(spacing: 4) {
                                 templateThumb(tpl)
+                                    .frame(width: Self.tile, height: Self.tile)
+                                    .background(Color.white)
+                                    .clipShape(Self.tileShape)
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(
-                                            selection == tpl.id ? Theme.accentText : Theme.ghostBorder,
-                                            lineWidth: selection == tpl.id ? 2.5 : 1
+                                        Self.tileShape.strokeBorder(
+                                            selection == tpl.id ? Theme.accentFill : Theme.hairline,
+                                            lineWidth: selection == tpl.id ? 2 : 1
                                         )
                                     )
                                 Text(name(tpl))
                                     .font(.caption2)
                                     .fontWeight(selection == tpl.id ? .semibold : .regular)
-                                    .foregroundStyle(selection == tpl.id ? Theme.accentText : Color.secondary)
+                                    .foregroundStyle(selection == tpl.id ? Color.primary : Color.secondary)
                                     .lineLimit(1)
+                                    .frame(maxWidth: Self.tile)
                             }
                         }
                         .buttonStyle(.plain)
@@ -51,16 +61,19 @@ struct TemplatePicker: View {
             }
             .scrollPosition(id: $scrolledTo, anchor: .center)
             .onAppear { scrolledTo = selection }
-            if let selId = selection, let sel = templates.first(where: { $0.id == selId }) {
+            if showsPreview, let selId = selection, let sel = templates.first(where: { $0.id == selId }) {
                 templateLargePreview(sel)
             }
         }
         .task(id: pdfURLs) { await loadPDFs() }
     }
 
-    /// F9b: the customer's own style reads "Your style" in the app's language (the server's is English).
+    /// F9b: the customer's own style reads "Your style" in the app's language (the server's is
+    /// English); V5: the name given in the style editor, when it was made there.
     private func name(_ tpl: CatalogTemplate) -> String {
-        tpl.id == BrandStyles.ownStyleId ? String(localized: "Your style") : tpl.name
+        guard tpl.id == BrandStyles.ownStyleId else { return tpl.name }
+        if let name = OrderPrefs.customStyle?.name, !name.isEmpty { return name }
+        return String(localized: "Your style")
     }
 
     /// F9b: an own style can be a PDF, which `AsyncImage` cannot show.
@@ -131,13 +144,12 @@ struct TemplatePicker: View {
         }
     }
 
-    /// Ô ảnh mẫu 64pt. Có imageUrl → AsyncImage; chưa có (placeholder) → ô màu + icon.
+    /// Ruột ô ảnh mẫu (the caller frames and clips it). Có imageUrl → AsyncImage; chưa có
+    /// (placeholder) → ô màu + icon.
     @ViewBuilder
     private func templateThumb(_ tpl: CatalogTemplate) -> some View {
         if tpl.contentType == Self.pdfType {
             pdfPage(tpl, fill: true)
-                .frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else if let s = tpl.imageUrl, !s.isEmpty, let url = URL(string: s) {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
@@ -146,12 +158,8 @@ struct TemplatePicker: View {
                     Color.secondary.opacity(0.12)
                 }
             }
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.secondary.opacity(0.12))
-                .frame(width: 64, height: 64)
+            Color.secondary.opacity(0.12)
                 .overlay(Image(systemName: "paintpalette").foregroundStyle(.secondary))
         }
     }

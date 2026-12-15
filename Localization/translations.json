@@ -6840,6 +6840,150 @@
     "es": "Preferencias",
     "nl": "Voorkeuren"
    }
+  },
+  {
+   "key": "e.g. Level 1",
+   "translations": {
+    "vi": "vd. Tầng 1",
+    "fr": "p. ex. Niveau 1",
+    "de": "z. B. Ebene 1",
+    "cs": "např. Podlaží 1",
+    "sk": "napr. Podlažie 1",
+    "es": "p. ej. Nivel 1",
+    "nl": "bijv. Niveau 1"
+   }
+  },
+  {
+   "key": "Used for every new order. Saved automatically.",
+   "translations": {
+    "vi": "Dùng cho mọi đơn mới. Tự động lưu.",
+    "fr": "Utilisé pour chaque nouvelle commande. Enregistré automatiquement.",
+    "de": "Gilt für jede neue Bestellung. Wird automatisch gespeichert.",
+    "cs": "Použije se pro každou novou objednávku. Ukládá se automaticky.",
+    "sk": "Použije sa pre každú novú objednávku. Ukladá sa automaticky.",
+    "es": "Se usa en cada pedido nuevo. Se guarda automáticamente.",
+    "nl": "Geldt voor elke nieuwe bestelling. Wordt automatisch bewaard."
+   }
+  },
+  {
+   "key": "Floor plan",
+   "translations": {
+    "vi": "Mặt bằng",
+    "fr": "Plan d'étage",
+    "de": "Grundriss",
+    "cs": "Půdorys",
+    "sk": "Pôdorys",
+    "es": "Plano de planta",
+    "nl": "Plattegrond"
+   }
+  },
+  {
+   "key": "Paper size",
+   "translations": {
+    "vi": "Khổ giấy",
+    "fr": "Format de papier",
+    "de": "Papierformat",
+    "cs": "Formát papíru",
+    "sk": "Formát papiera",
+    "es": "Tamaño de papel",
+    "nl": "Papierformaat"
+   }
+  },
+  {
+   "key": "Orientation",
+   "translations": {
+    "vi": "Hướng giấy",
+    "fr": "Orientation",
+    "de": "Ausrichtung",
+    "cs": "Orientace",
+    "sk": "Orientácia",
+    "es": "Orientación",
+    "nl": "Oriëntatie"
+   }
+  },
+  {
+   "key": "Landscape",
+   "translations": {
+    "vi": "Ngang",
+    "fr": "Paysage",
+    "de": "Querformat",
+    "cs": "Na šířku",
+    "sk": "Na šírku",
+    "es": "Horizontal",
+    "nl": "Liggend"
+   }
+  },
+  {
+   "key": "Portrait",
+   "translations": {
+    "vi": "Dọc",
+    "fr": "Portrait",
+    "de": "Hochformat",
+    "cs": "Na výšku",
+    "sk": "Na výšku",
+    "es": "Vertical",
+    "nl": "Staand"
+   }
+  },
+  {
+   "key": "Note for every order",
+   "translations": {
+    "vi": "Ghi chú cho mọi đơn",
+    "fr": "Note pour chaque commande",
+    "de": "Anmerkung für jede Bestellung",
+    "cs": "Poznámka ke každé objednávce",
+    "sk": "Poznámka ku každej objednávke",
+    "es": "Nota para cada pedido",
+    "nl": "Opmerking bij elke bestelling"
+   }
+  },
+  {
+   "key": "Sign in to set your logo, add-ons and style.",
+   "translations": {
+    "vi": "Đăng nhập để đặt logo, dịch vụ thêm và kiểu của bạn.",
+    "fr": "Connectez-vous pour définir votre logo, vos options et votre style.",
+    "de": "Melden Sie sich an, um Logo, Extras und Stil festzulegen.",
+    "cs": "Přihlaste se a nastavte si logo, doplňky a styl.",
+    "sk": "Prihláste sa a nastavte si logo, doplnky a štýl.",
+    "es": "Inicia sesión para definir tu logo, extras y estilo.",
+    "nl": "Log in om je logo, extra's en stijl in te stellen."
+   }
+  },
+  {
+   "key": "Style",
+   "translations": {
+    "vi": "Kiểu",
+    "fr": "Style",
+    "de": "Stil",
+    "cs": "Styl",
+    "sk": "Štýl",
+    "es": "Estilo",
+    "nl": "Stijl"
+   }
+  },
+  {
+   "key": "Always add to my orders",
+   "translations": {
+    "vi": "Luôn thêm vào đơn của tôi",
+    "fr": "Toujours ajouter à mes commandes",
+    "de": "Immer zu meinen Bestellungen hinzufügen",
+    "cs": "Vždy přidat k mým objednávkám",
+    "sk": "Vždy pridať k mojim objednávkam",
+    "es": "Añadir siempre a mis pedidos",
+    "nl": "Altijd aan mijn bestellingen toevoegen"
+   }
+  },
+  {
+   "key": "You can still change these on each order.",
+   "translations": {
+    "vi": "Bạn vẫn đổi được ở từng đơn.",
+    "fr": "Vous pouvez quand même les changer pour chaque commande.",
+    "de": "Sie können sie bei jeder Bestellung trotzdem ändern.",
+    "cs": "U každé objednávky je můžete i tak změnit.",
+    "sk": "Pri každej objednávke ich môžete aj tak zmeniť.",
+    "es": "Aun así puedes cambiarlos en cada pedido.",
+    "nl": "Je kunt ze per bestelling nog steeds wijzigen."
+   }
   }
  ],
  "infoplist": {

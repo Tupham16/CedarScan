@@ -85,8 +85,28 @@ extension OrderPresets {
     }
 }
 
-/// The Defaults tab (V5, 2.80). Until 2.79.6 `MyBrandView`, pushed from Account → Order defaults.
+/// The Defaults tab (V5, 2.80; mockup `redesign/` "Defaults"). Until 2.79.6 `MyBrandView`, pushed
+/// from Account → Order defaults.
+///
+/// Two kinds of rows:
+///  - ON THIS PHONE (`OrderPrefs`, `@AppStorage`): units, language, paper size, orientation, floor
+///    naming, the note for every order, and "always add" for add-ons the server's presets cannot
+///    hold. They work signed out. `OrderSheet` reads them when a form opens.
+///  - ON THE SERVER, as before (F9 / F9b): logo, default style, and the presets (3D, site plan, CAD).
+///    Shown once the catalog is read; signed out = one line asking to sign in.
 struct DefaultsView: View {
+    /// A tab root reads the environment safely (as `AccountView`).
+    @EnvironmentObject private var account: AccountStore
+    @Environment(\.scenePhase) private var scenePhase
+
+    @AppStorage(OrderPrefs.unitKey) private var unitSystem = ""
+    @AppStorage(OrderPrefs.languageKey) private var language = ""
+    @AppStorage(OrderPrefs.paperKey) private var paperSize = ""
+    @AppStorage(OrderPrefs.orientationKey) private var orientation = ""
+    @AppStorage(OrderPrefs.floorNamingKey) private var floorNaming = ""
+    @AppStorage(OrderPrefs.noteKey) private var note = ""
+    @AppStorage(OrderPrefs.alwaysAddKey) private var alwaysAdd = ""
+
     /// The parts of the screen: where a refusal shows, which file goes up.
     private enum Part {
         case logo, style, extras
@@ -144,66 +164,45 @@ struct DefaultsView: View {
         (catalog?.packages ?? []).filter { $0.id != basePackageId }
     }
 
-    /// … and the add-ons presets may hold besides colour (site plan, CAD), as the catalog sells them.
-    /// Colour without styles (no Default style row) is a plain switch here.
+    /// … and every add-on the catalog sells (V5: also Express, GLA report, Virtual Tour: kept on
+    /// this phone, `alwaysBinding`). Colour with styles is the Style row, ✗ a switch here.
     private var extraAddons: [CatalogAddon] {
-        (catalog?.addons ?? []).filter {
-            BrandStyles.presetAddonIds.contains($0.id) && ($0.id != BrandStyles.colorAddonId || styles.isEmpty)
-        }
+        (catalog?.addons ?? []).filter { $0.id != BrandStyles.colorAddonId || styles.isEmpty }
     }
 
     var body: some View {
         NavigationStack {
-            content
-                .background(Theme.bg.ignoresSafeArea())
+            form
                 .navigationTitle(String(localized: "Defaults"))
         }
-        .task { await load() }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        Group {
-            if catalog != nil {
-                form
-            } else if let loadError {
-                VStack(spacing: 12) {
-                    Text(loadError)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        self.loadError = nil
-                        Task { await load() }
-                    } label: {
-                        Text(String(localized: "Retry"))
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 9)
-                    }
-                    .buttonStyle(FogTint())
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        // Another account = another logo, style and presets: nothing of the old one stays on screen.
+        .task(id: account.customer?.id) {
+            catalog = nil
+            loadError = nil
+            await load()
+        }
+        // A tab root's `.task` runs once per launch (trap #5): prices and styles are read again
+        // when the app comes back to the front.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await load() } }
         }
     }
 
     private var form: some View {
         List {
-            logoSection
-            if !styles.isEmpty {
-                styleSection
-            }
-            if !extraPackages.isEmpty || !extraAddons.isEmpty {
+            floorPlanSection
+            if catalog != nil, !extraPackages.isEmpty || !extraAddons.isEmpty {
                 extrasSection
+            }
+            noteSection
+            if catalog == nil {
+                serverStateSection
+            } else if !styles.isEmpty {
+                styleSection
             }
         }
         .fogScreen()
-        // Pushed screens get no room from the TabView's inset (`CedarTabBar.reservedHeight`).
+        // Tab roots get no room from the TabView's inset (`tabRootBarRoom`).
         .tabRootBarRoom()
         .confirmationDialog(fileTarget == .style ? String(localized: "Your style") : String(localized: "Your logo"),
                             isPresented: $showFileMenu, titleVisibility: .hidden) {
@@ -237,58 +236,170 @@ struct DefaultsView: View {
 
     // MARK: Sections
 
-    private var logoSection: some View {
+    /// Section title, as the order form's: 13pt semibold grey, sentence case (concrete colour:
+    /// `.secondary` in a header renders one level fainter, trap #47a).
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.secondary)
+            .textCase(nil)
+    }
+
+    /// On this phone, except the logo (server; only once the catalog is read).
+    private var floorPlanSection: some View {
         Section {
             Group {
-                Button {
-                    openFileMenu(.logo)
-                } label: {
-                    HStack(spacing: 14) {
-                        BrandLogoThumb(logo: brand.logo)
-                            .frame(width: 92, height: 56)
-                        if uploading == .logo {
-                            ProgressView()
-                            Text(String(localized: "Uploading…"))
-                                .foregroundStyle(Color.secondary)
-                        } else {
-                            Text(brand.logo == nil ? String(localized: "Add your logo") : String(localized: "Change logo"))
-                                .fontWeight(.medium)
-                                .foregroundStyle(Theme.accentText)
-                        }
-                        Spacer(minLength: 0)
+                unitsPicker
+                Picker(String(localized: "Language"), selection: languageBinding) {
+                    ForEach(OrderPrefs.languageOptions, id: \.self) { lang in
+                        // `verbatim`: a system-made name (N16), ✗ a catalog key.
+                        Text(verbatim: OrderPrefs.languageLabel(lang)).tag(lang)
                     }
-                    .padding(.vertical, 6)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(busy)
-                if brand.logo != nil {
-                    Toggle(String(localized: "Add my logo to every plan"), isOn: addLogoBinding)
-                        .disabled(busy)
+                paperPickers
+                LabeledContent(String(localized: "Floor naming style")) {
+                    TextField(String(localized: "e.g. Level 1"), text: $floorNaming)
+                        .multilineTextAlignment(.trailing)
+                        .onChange(of: floorNaming) { _, text in
+                            let cut = TextLimit.cut(text, OrderPrefs.maxFloorNaming)
+                            if cut != text { floorNaming = cut }
+                        }
                 }
-                problemRow(.logo)
+                if catalog != nil {
+                    logoRows
+                }
             }
             .listRowBackground(Theme.card)
         } header: {
-            Text(String(localized: "Your logo"))
+            VStack(alignment: .leading, spacing: 14) {
+                WrappedText(String(localized: "Used for every new order. Saved automatically."),
+                            style: .subheadline, color: .secondaryLabel)
+                sectionHeader(String(localized: "Floor plan"))
+            }
+            .textCase(nil)
         } footer: {
-            Text(brand.logo == nil
-                 ? String(localized: "PNG, JPG, SVG or PDF, up to 5 MB.")
-                 : String(localized: "You can still turn it off on each order."))
+            if catalog != nil {
+                Text(brand.logo == nil
+                     ? String(localized: "PNG, JPG, SVG or PDF, up to 5 MB.")
+                     : String(localized: "You can still turn it off on each order."))
+            }
         }
+    }
+
+    private var unitsPicker: some View {
+        Picker(String(localized: "Units"), selection: $unitSystem) {
+            // Never chosen: the first order asks (`OrderSheet.unitsSection`).
+            if unitSystem.isEmpty {
+                Text(verbatim: "—").tag("")
+            }
+            Text(String(localized: "Metric (m)")).tag("metric")
+            Text(String(localized: "Imperial (ft)")).tag("imperial")
+            Text(String(localized: "Both (ft & m)")).tag("both")
+        }
+    }
+
+    /// Not chosen ("—") = the order says nothing about it (`OrderPrefs.composedNote`).
+    @ViewBuilder
+    private var paperPickers: some View {
+        Picker(String(localized: "Paper size"), selection: $paperSize) {
+            Text(verbatim: "—").tag("")
+            ForEach(OrderPrefs.paperSizes, id: \.self) { size in
+                Text(verbatim: size).tag(size)
+            }
+        }
+        Picker(String(localized: "Orientation"), selection: $orientation) {
+            Text(verbatim: "—").tag("")
+            Text(String(localized: "Landscape")).tag("Landscape")
+            Text(String(localized: "Portrait")).tag("Portrait")
+        }
+    }
+
+    /// The saved language, else the region's — what an order form would send.
+    private var languageBinding: Binding<String> {
+        Binding(
+            get: { OrderPrefs.languageOptions.contains(language) ? language : OrderPrefs.regionLanguage() },
+            set: { language = $0 }
+        )
+    }
+
+    private var noteSection: some View {
+        Section {
+            TextField(String(localized: "Anything we should know?"), text: $note, axis: .vertical)
+                .lineLimit(3...6)
+                .onChange(of: note) { _, text in
+                    let cut = TextLimit.cut(text, OrderPrefs.maxDefaultNote)
+                    if cut != text { note = cut }
+                }
+                .listRowBackground(Theme.card)
+        } header: {
+            sectionHeader(String(localized: "Note for every order"))
+        }
+    }
+
+    /// No catalog on screen: signed out, still reading, or the read failed.
+    private var serverStateSection: some View {
+        Section {
+            Group {
+                if account.customer == nil {
+                    WrappedText(String(localized: "Sign in to set your logo, add-ons and style."),
+                                style: .subheadline, color: .secondaryLabel)
+                } else if let loadError {
+                    WrappedText(loadError, style: .subheadline, color: .secondaryLabel)
+                    Button(String(localized: "Retry")) {
+                        self.loadError = nil
+                        Task { await load() }
+                    }
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .listRowBackground(Theme.card)
+        }
+    }
+
+    @ViewBuilder
+    private var logoRows: some View {
+        Button {
+            openFileMenu(.logo)
+        } label: {
+            HStack(spacing: 14) {
+                BrandLogoThumb(logo: brand.logo)
+                    .frame(width: 92, height: 56)
+                if uploading == .logo {
+                    ProgressView()
+                    Text(String(localized: "Uploading…"))
+                        .foregroundStyle(Color.secondary)
+                } else {
+                    Text(brand.logo == nil ? String(localized: "Add your logo") : String(localized: "Change logo"))
+                        .fontWeight(.medium)
+                        .foregroundStyle(Theme.accentText)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        if brand.logo != nil {
+            Toggle(String(localized: "Add my logo to every plan"), isOn: addLogoBinding)
+                .disabled(busy)
+        }
+        problemRow(.logo)
     }
 
     private var styleSection: some View {
         Section {
             Group {
-                TemplatePicker(templates: [bwTile] + styles, selection: styleBinding)
+                TemplatePicker(templates: [bwTile] + styles, selection: styleBinding, showsPreview: false)
                 ownStyleRow
                 problemRow(.style)
             }
             .disabled(busy)
             .listRowBackground(Theme.card)
         } header: {
-            Text(String(localized: "Default style"))
+            sectionHeader(String(localized: "Style"))
         } footer: {
             // A price sentence: read whole in every language (trap #44).
             WrappedText(styleFooter, style: .footnote, color: .secondaryLabel)
@@ -352,11 +463,11 @@ struct DefaultsView: View {
                     }
                 }
                 ForEach(extraAddons) { addon in
-                    Toggle(isOn: addonBinding(addon)) {
+                    Toggle(isOn: alwaysBinding(addon)) {
                         priceRow(addon.name, addon.price)
                     }
                     if presets.addonIds.contains(addon.id), let templates = addon.templates, !templates.isEmpty {
-                        TemplatePicker(templates: templates, selection: templateBinding(addon.id))
+                        TemplatePicker(templates: templates, selection: templateBinding(addon.id), showsPreview: false)
                     }
                 }
                 problemRow(.extras)
@@ -364,9 +475,9 @@ struct DefaultsView: View {
             .disabled(busy)
             .listRowBackground(Theme.card)
         } header: {
-            Text(String(localized: "Add to every order"))
+            sectionHeader(String(localized: "Always add to my orders"))
         } footer: {
-            WrappedText(String(localized: "Every order starts with these. You can still change them on each order."),
+            WrappedText(String(localized: "You can still change these on each order."),
                         style: .footnote, color: .secondaryLabel)
         }
     }
@@ -445,6 +556,25 @@ struct DefaultsView: View {
         )
     }
 
+    /// Site plan and CAD are the server's presets (`addonBinding`). The rest (Express, GLA report,
+    /// Virtual Tour) has no place there (`BrandStyles.presetAddonIds`): kept on this phone, and the
+    /// order form adds them when it opens (`OrderSheet.loadCatalog`).
+    private func alwaysBinding(_ addon: CatalogAddon) -> Binding<Bool> {
+        guard !BrandStyles.presetAddonIds.contains(addon.id) else { return addonBinding(addon) }
+        return Binding(
+            get: { OrderPrefs.ids(alwaysAdd).contains(addon.id) },
+            set: { on in
+                var ids = OrderPrefs.ids(alwaysAdd)
+                if on {
+                    ids.insert(addon.id)
+                } else {
+                    ids.remove(addon.id)
+                }
+                alwaysAdd = OrderPrefs.joined(ids)
+            }
+        )
+    }
+
     /// As `OrderSheet.addonBinding`: switching on an add-on with styles picks its first one.
     private func addonBinding(_ addon: CatalogAddon) -> Binding<Bool> {
         Binding(
@@ -477,21 +607,28 @@ struct DefaultsView: View {
         )
     }
 
+    /// Reads the catalog (styles, prices, saved settings). With one on screen it is a refresh: not
+    /// while a save or an upload is out (its answer is newer), and a failure keeps what is shown.
     private func load() async {
-        // `.task` runs again whenever the screen reappears, maybe while a save is out: one load per
-        // visit (Retry clears `loadError` and comes here with no catalog).
-        guard catalog == nil else { return }
+        guard let who = account.customer?.id else { return }
+        guard catalog == nil || !busy else { return }
         do {
             let result = try await APIClient.shared.brandCatalog()
-            // A server without F9 has no `brand`: nothing here would work.
+            // Signed out or another account meanwhile (the `.task(id:)` of that account reads its
+            // own), or a save started: ✗ put this answer on screen.
+            guard !Task.isCancelled, account.customer?.id == who, catalog == nil || !busy else { return }
+            // A server without F9 has no `brand`: the server rows would not work.
             guard let saved = result.brand else {
-                loadError = String(localized: "Something went wrong. Please try again.")
+                if catalog == nil { loadError = String(localized: "Something went wrong. Please try again.") }
                 return
             }
+            OrderPrefs.seed(from: result.defaults)
             brand = saved
             presets = OrderPresets(result)
             catalog = result
+            loadError = nil
         } catch {
+            guard !Task.isCancelled, account.customer?.id == who, catalog == nil else { return }
             loadError = error.localizedDescription
         }
     }
