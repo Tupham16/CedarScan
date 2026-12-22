@@ -4,9 +4,10 @@ import SwiftUI
 /// the keys with `@AppStorage`). "" = never chosen.
 ///
 /// What the server knows: units, language and floor naming, but only as fields of a placed order
-/// (`seed` copies its last ones here once). It has NO field for paper size, orientation, the note
-/// for every order or custom style colours: `composedNote` writes those into the order note as
-/// plain English lines for the drafting team. ✗ a new request field without the server (owner).
+/// (`seed` copies its last ones here once). It has NO field for paper size, orientation or the note
+/// for every order: `composedNote` writes those into the order note as plain English lines for the
+/// drafting team. ✗ a new request field without the server (owner). (V6: the custom style colours
+/// are no longer kept here: they are in the style's picture on the server, `StylePlan.png`.)
 enum OrderPrefs {
     // No dot in a key: `@AppStorage` watches it by key path (as `AppleSignIn`), and `adopt` / `seed`
     // change these outside the wrappers.
@@ -18,10 +19,6 @@ enum OrderPrefs {
     static let noteKey = "orderPrefs_note"
     /// Add-on ids the server's presets cannot hold (`BrandStyles.presetAddonIds`), comma-joined.
     static let alwaysAddKey = "orderPrefs_alwaysAdd"
-    private static let styleNameKey = "orderPrefs_styleName"
-    private static let styleColorsKey = "orderPrefs_styleColors"
-    private static let styleOwnerKey = "orderPrefs_styleOwner"
-    private static let styleURLKey = "orderPrefs_styleURL"
     private static let ownerKey = "orderPrefs_owner"
 
     static let units = ["metric", "imperial", "both"]
@@ -30,7 +27,7 @@ enum OrderPrefs {
     static let orientations = ["Landscape", "Portrait"]
 
     /// The server keeps `notes` to 2,000 and `floorNaming` to 120 UTF-16 units. The note sent =
-    /// the lines below (≤ ~300) + the Defaults note (≤ 600) + this order's note (≤ 1,100).
+    /// the lines below (≤ ~50) + the Defaults note (≤ 600) + this order's note (≤ 1,100).
     static let maxNotes = 2000
     static let maxDefaultNote = 600
     static let maxOrderNote = 1100
@@ -73,7 +70,6 @@ enum OrderPrefs {
         if saved != nil {
             [unitKey, languageKey, paperKey, orientationKey, floorNamingKey, noteKey, alwaysAddKey]
                 .forEach { store.removeObject(forKey: $0) }
-            clearCustomStyle()
         }
         store.set(owner, forKey: ownerKey)
     }
@@ -96,22 +92,14 @@ enum OrderPrefs {
     // MARK: The order note
 
     /// The note an order sends: the Defaults the server has no field for (English lines), the note
-    /// for every order, then this order's own. `colorTemplate` = the colour style on the order,
-    /// `ownStyleURL` = the catalog's picture of the own style ("custom").
-    @MainActor
-    static func composedNote(orderNote: String, colorTemplate: String?, ownStyleURL: String?) -> String {
+    /// for every order, then this order's own.
+    static func composedNote(orderNote: String) -> String {
         var lines: [String] = []
         if let paper = store.string(forKey: paperKey), paperSizes.contains(paper) {
             lines.append("Paper size: \(paper)")
         }
         if let orientation = store.string(forKey: orientationKey), orientations.contains(orientation) {
             lines.append("Orientation: \(orientation)")
-        }
-        // Only while the server's sample is the picture these colours were saved with (replaced or
-        // removed on another phone = the colours describe nothing).
-        if colorTemplate == BrandStyles.ownStyleId, let style = customStyle, style.url == ownStyleURL {
-            let colors = zip(styleParts, style.colors).map { "\($0) #\($1)" }.joined(separator: ", ")
-            lines.append("Custom style \"\(style.name)\": \(colors)")
         }
         let saved = TextLimit.cut((store.string(forKey: noteKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines), maxDefaultNote)
         if !saved.isEmpty { lines.append(saved) }
@@ -122,33 +110,10 @@ enum OrderPrefs {
 
     // MARK: Custom style (the style editor)
 
-    /// The seven colours of a custom style, in this order everywhere (English: the note's words).
+    /// The seven colours of a custom style, in this order everywhere (English: the drafting team
+    /// reads them in the style's picture).
     static let styleParts = ["Wall", "Floor", "Outdoor", "Bedroom", "Wet space", "Pool", "Background"]
     static let defaultStyleColors = ["3F4753", "E8D9A8", "C9D9B0", "D2A98C", "BFD8E6", "7FB8D9", "FFFFFF"]
-
-    /// The colours saved with the account's own style ("custom"), for the account that made them:
-    /// another account on this phone has another sample on the server.
-    /// Main actor: `AccountStore.savedCustomerId` is.
-    @MainActor
-    /// `url` = the sample picture the server made from them (a new one per upload).
-    static var customStyle: (name: String, colors: [String], url: String)? {
-        guard let owner = store.string(forKey: styleOwnerKey), owner == AccountStore.savedCustomerId,
-              let url = store.string(forKey: styleURLKey),
-              let colors = store.stringArray(forKey: styleColorsKey), colors.count == styleParts.count else { return nil }
-        return (store.string(forKey: styleNameKey) ?? "", colors, url)
-    }
-
-    static func saveCustomStyle(name: String, colors: [String], url: String, owner: String) {
-        store.set(name, forKey: styleNameKey)
-        store.set(colors, forKey: styleColorsKey)
-        store.set(url, forKey: styleURLKey)
-        store.set(owner, forKey: styleOwnerKey)
-    }
-
-    /// The own style is now a file the customer uploaded, or gone: the colours describe nothing.
-    static func clearCustomStyle() {
-        [styleNameKey, styleColorsKey, styleURLKey, styleOwnerKey].forEach { store.removeObject(forKey: $0) }
-    }
 
     // MARK: Drawing language (moved from `OrderSheet`, unchanged)
 

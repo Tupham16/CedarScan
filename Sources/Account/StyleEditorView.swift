@@ -6,29 +6,19 @@ import UIKit
 /// `ProjectView.store` — what it needs comes in by hand).
 ///
 /// The server has NO colour fields. Save draws the sample below with a colour legend into a PNG and
-/// hands it to Defaults (`onSave`), which stores it as the account's own style (the F9b sample,
-/// colour style "custom") — the drafting team sees the colours there. The colours also stay on this
-/// phone (`OrderPrefs.customStyle`) and go into each order's note as a plain line.
+/// hands it to Defaults (`onSave`), which adds it to the account's own styles (V6: each Save = one
+/// more) — the drafting team reads the colours there.
 struct StyleEditorView: View {
-    /// Uploads the picture as the own style and keeps name + colours. nil = saved, else the refusal.
-    let onSave: (_ png: Data, _ name: String, _ colors: [String]) async -> String?
+    /// Uploads the picture as an own style. `name` nil = not named. nil = saved, else the refusal.
+    let onSave: (_ png: Data, _ name: String?) async -> String?
     /// "Upload a sample file instead": Defaults closes this screen and opens its file menu.
     let onUploadFile: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var colors: [Color]
+    @State private var name = ""
+    @State private var colors = OrderPrefs.defaultStyleColors.map(StylePlan.color)
     @State private var saving = false
     @State private var problem: String?
-
-    init(style: (name: String, colors: [String], url: String)?,
-         onSave: @escaping (_ png: Data, _ name: String, _ colors: [String]) async -> String?,
-         onUploadFile: @escaping () -> Void) {
-        self.onSave = onSave
-        self.onUploadFile = onUploadFile
-        _name = State(initialValue: style?.name ?? "")
-        _colors = State(initialValue: (style?.colors ?? OrderPrefs.defaultStyleColors).map(StylePlan.color))
-    }
 
     var body: some View {
         ScrollView {
@@ -152,11 +142,10 @@ struct StyleEditorView: View {
         problem = nil
         let hexes = colors.map(StylePlan.hex)
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let styleName = typed.isEmpty ? String(localized: "My style") : typed
-        let png = StylePlan.png(name: styleName, hexes: hexes)
+        let png = StylePlan.png(name: typed.isEmpty ? String(localized: "My style") : typed, hexes: hexes)
         Task { @MainActor in
             defer { saving = false }
-            if let refusal = await onSave(png, styleName, hexes) {
+            if let refusal = await onSave(png, typed.isEmpty ? nil : typed) {
                 problem = refusal
             } else {
                 dismiss()

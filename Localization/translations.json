@@ -5594,18 +5594,6 @@
    }
   },
   {
-   "key": "B&W",
-   "translations": {
-    "vi": "Đen trắng",
-    "fr": "N&B",
-    "de": "S/W",
-    "cs": "Č/B",
-    "sk": "Č/B",
-    "es": "B/N",
-    "nl": "Z/W"
-   }
-  },
-  {
    "key": "Black & white",
    "translations": {
     "vi": "Đen trắng",
@@ -5675,18 +5663,6 @@
     "sk": "Náš tím kreslí vaše pôdorysy v tomto štýle.",
     "es": "Nuestro equipo dibuja tus planos con este estilo.",
     "nl": "Ons team tekent je plattegronden in deze stijl."
-   }
-  },
-  {
-   "key": "Remove your style",
-   "translations": {
-    "vi": "Gỡ kiểu của bạn",
-    "fr": "Retirer votre style",
-    "de": "Ihren Stil entfernen",
-    "cs": "Odebrat váš styl",
-    "sk": "Odstrániť váš štýl",
-    "es": "Quitar tu estilo",
-    "nl": "Je stijl verwijderen"
    }
   },
   {
@@ -6950,18 +6926,6 @@
    }
   },
   {
-   "key": "Style",
-   "translations": {
-    "vi": "Kiểu",
-    "fr": "Style",
-    "de": "Stil",
-    "cs": "Styl",
-    "sk": "Štýl",
-    "es": "Estilo",
-    "nl": "Stijl"
-   }
-  },
-  {
    "key": "Always add to my orders",
    "translations": {
     "vi": "Luôn thêm vào đơn của tôi",
@@ -7079,18 +7043,6 @@
     "sk": "Jednotky, formát papiera a poznámka sa berú z Predvolieb.",
     "es": "Las unidades, el tamaño de papel y la nota vienen de Preferencias.",
     "nl": "Eenheden, papierformaat en opmerking komen uit Voorkeuren."
-   }
-  },
-  {
-   "key": "Create custom style",
-   "translations": {
-    "vi": "Tạo kiểu riêng",
-    "fr": "Créer un style personnalisé",
-    "de": "Eigenen Stil erstellen",
-    "cs": "Vytvořit vlastní styl",
-    "sk": "Vytvoriť vlastný štýl",
-    "es": "Crear estilo personalizado",
-    "nl": "Eigen stijl maken"
    }
   },
   {
@@ -7259,6 +7211,150 @@
     "sk": "Ak chcete odoslať objednávku, vyberte hore jednotky.",
     "es": "Elige tus unidades arriba para hacer el pedido.",
     "nl": "Kies bovenaan je eenheden om de bestelling te plaatsen."
+   }
+  },
+  {
+   "key": "Floor plan style",
+   "translations": {
+    "vi": "Kiểu mặt bằng",
+    "fr": "Style du plan d'étage",
+    "de": "Grundriss-Stil",
+    "cs": "Styl půdorysu",
+    "sk": "Štýl pôdorysu",
+    "es": "Estilo del plano de planta",
+    "nl": "Stijl van de plattegrond"
+   }
+  },
+  {
+   "key": "Site plan style",
+   "translations": {
+    "vi": "Kiểu site plan",
+    "fr": "Style du plan de situation",
+    "de": "Lageplan-Stil",
+    "cs": "Styl situačního plánu",
+    "sk": "Štýl situačného plánu",
+    "es": "Estilo del plano de emplazamiento",
+    "nl": "Stijl van de situatietekening"
+   }
+  },
+  {
+   "key": "Add your own style",
+   "translations": {
+    "vi": "Thêm kiểu của bạn",
+    "fr": "Ajouter votre propre style",
+    "de": "Eigenen Stil hinzufügen",
+    "cs": "Přidat vlastní styl",
+    "sk": "Pridať vlastný štýl",
+    "es": "Añadir tu propio estilo",
+    "nl": "Je eigen stijl toevoegen"
+   }
+  },
+  {
+   "key": "Used when an order has a site plan.",
+   "translations": {
+    "vi": "Dùng khi đơn có site plan.",
+    "fr": "Utilisé lorsqu'une commande comprend un plan de situation.",
+    "de": "Wird verwendet, wenn eine Bestellung einen Lageplan enthält.",
+    "cs": "Použije se, když objednávka obsahuje situační plán.",
+    "sk": "Použije sa, keď objednávka obsahuje situačný plán.",
+    "es": "Se usa cuando un pedido incluye un plano de emplazamiento.",
+    "nl": "Wordt gebruikt als een bestelling een situatietekening heeft."
+   }
+  },
+  {
+   "key": "PNG, JPG or PDF, up to 5 MB.",
+   "translations": {
+    "vi": "PNG, JPG hoặc PDF, tối đa 5 MB.",
+    "fr": "PNG, JPG ou PDF, jusqu'à 5 Mo.",
+    "de": "PNG, JPG oder PDF, bis 5 MB.",
+    "cs": "PNG, JPG nebo PDF, nejvýše 5 MB.",
+    "sk": "PNG, JPG alebo PDF, najviac 5 MB.",
+    "es": "PNG, JPG o PDF, hasta 5 MB.",
+    "nl": "PNG, JPG of PDF, maximaal 5 MB."
+   }
+  },
+  {
+   "key": "You already have 10 styles of your own here. Delete one to add another.",
+   "translations": {
+    "vi": "Bạn đã có 10 kiểu riêng ở đây. Xóa bớt một kiểu để thêm kiểu khác.",
+    "fr": "Vous avez déjà 10 styles personnels ici. Supprimez-en un pour en ajouter un autre.",
+    "de": "Sie haben hier bereits 10 eigene Stile. Löschen Sie einen, um einen weiteren hinzuzufügen.",
+    "cs": "Už tu máte 10 vlastních stylů. Chcete-li přidat další, jeden smažte.",
+    "sk": "Už tu máte 10 vlastných štýlov. Ak chcete pridať ďalší, jeden vymažte.",
+    "es": "Ya tienes 10 estilos propios aquí. Elimina uno para añadir otro.",
+    "nl": "Je hebt hier al 10 eigen stijlen. Verwijder er een om een andere toe te voegen."
+   }
+  },
+  {
+   "key": "My style %lld",
+   "translations": {
+    "vi": "Kiểu của tôi %lld",
+    "fr": "Mon style %lld",
+    "de": "Mein Stil %lld",
+    "cs": "Můj styl %lld",
+    "sk": "Môj štýl %lld",
+    "es": "Mi estilo %lld",
+    "nl": "Mijn stijl %lld"
+   }
+  },
+  {
+   "key": "View %@ full screen",
+   "translations": {
+    "vi": "Xem %@ toàn màn hình",
+    "fr": "Voir %@ en plein écran",
+    "de": "%@ im Vollbild ansehen",
+    "cs": "Zobrazit %@ na celou obrazovku",
+    "sk": "Zobraziť %@ na celú obrazovku",
+    "es": "Ver %@ a pantalla completa",
+    "nl": "%@ op volledig scherm bekijken"
+   }
+  },
+  {
+   "key": "Pinch to zoom · swipe for the next style",
+   "translations": {
+    "vi": "Chụm hai ngón để phóng to · vuốt để xem kiểu kế tiếp",
+    "fr": "Pincez pour zoomer · balayez pour voir le style suivant",
+    "de": "Aufziehen zum Zoomen · wischen für den nächsten Stil",
+    "cs": "Dvěma prsty přibližte · přejetím zobrazíte další styl",
+    "sk": "Dvoma prstami priblížte · potiahnutím zobrazíte ďalší štýl",
+    "es": "Pellizca para hacer zoom · desliza para ver el siguiente estilo",
+    "nl": "Knijp om te zoomen · veeg voor de volgende stijl"
+   }
+  },
+  {
+   "key": "Use this style",
+   "translations": {
+    "vi": "Dùng kiểu này",
+    "fr": "Utiliser ce style",
+    "de": "Diesen Stil verwenden",
+    "cs": "Použít tento styl",
+    "sk": "Použiť tento štýl",
+    "es": "Usar este estilo",
+    "nl": "Deze stijl gebruiken"
+   }
+  },
+  {
+   "key": "Selected",
+   "translations": {
+    "vi": "Đã chọn",
+    "fr": "Sélectionné",
+    "de": "Ausgewählt",
+    "cs": "Vybráno",
+    "sk": "Vybrané",
+    "es": "Seleccionado",
+    "nl": "Geselecteerd"
+   }
+  },
+  {
+   "key": "Delete this style?",
+   "translations": {
+    "vi": "Xóa kiểu này?",
+    "fr": "Supprimer ce style?",
+    "de": "Diesen Stil löschen?",
+    "cs": "Smazat tento styl?",
+    "sk": "Vymazať tento štýl?",
+    "es": "¿Eliminar este estilo?",
+    "nl": "Deze stijl verwijderen?"
    }
   }
  ],

@@ -231,9 +231,11 @@ struct CatalogTemplate: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
     let imageUrl: String?
-    /// F9b: only on the customer's own style ("custom"): the sample's sniffed type. A PDF has no
+    /// F9b: only on the customer's own styles: the file's sniffed type. A PDF has no
     /// picture `AsyncImage` can show (`TemplatePicker` draws its first page).
     let contentType: String?
+    /// V6: a style the customer uploaded ("own-…", or the old single sample "custom").
+    var own: Bool?
 }
 
 struct CatalogAddon: Decodable, Identifiable {
@@ -253,10 +255,25 @@ struct BrandSettings: Decodable, Equatable {
     let addLogo: Bool
     let styleId: String?
     /// F9b: the customer's own style file (the colour style "custom"). nil = none, or a server
-    /// before F9b.
+    /// before F9b. V6: also in `ownStyles`.
     let styleSample: BrandLogo?
+    /// V6: every style the customer uploaded, per add-on. nil = a server before V6: one colour
+    /// sample only (`styleSample`), no site plan styles.
+    let ownStyles: [OwnStyle]?
+    /// V6: the default site plan style, kept also when site plan is not always added.
+    let sitePlanStyleId: String?
 
-    static let empty = BrandSettings(logo: nil, addLogo: false, styleId: nil, styleSample: nil)
+    static let empty = BrandSettings(logo: nil, addLogo: false, styleId: nil, styleSample: nil,
+                                     ownStyles: nil, sitePlanStyleId: nil)
+}
+
+/// V6: a style the customer uploaded, a template of its add-on ("color" | "siteplan").
+struct OwnStyle: Decodable, Equatable {
+    let id: String
+    let addonId: String
+    let name: String
+    let url: String
+    let contentType: String?
 }
 
 /// A saved brand file: the logo, or (F9b) the own-style sample.
@@ -270,6 +287,8 @@ struct BrandLogo: Decodable, Equatable {
 
 struct BrandResponse: Decodable {
     let brand: BrandSettings
+    /// V6: the template id of the style just uploaded.
+    let styleId: String?
 }
 
 struct CatalogSurcharge: Decodable {
@@ -735,6 +754,8 @@ final class APIClient {
         if let query, !query.isEmpty,
            var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
             components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+            // `URLComponents` leaves a "+" as it is, and the server reads it as a space.
+            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
             if let built = components.url { url = built }
         }
         var request = URLRequest(url: url)
@@ -1226,7 +1247,7 @@ final class APIClient {
 
     // MARK: My brand (F9) / Order defaults (F9b) — callers: `MyBrandView`
 
-    /// Any of `addLogo` (Bool), `styleId` (String, or NSNull() to clear), F9b `presets` (the whole
+    /// Any of `addLogo` (Bool), `styleId` / V6 `sitePlanStyleId` (String, or NSNull() to clear), F9b `presets` (the whole
     /// set `["packageIds": [..], "addonIds": [..], "templates": [addonId: templateId]]` = what every
     /// new order form starts with; NSNull() = back to the last order's choices). 400 `code`
     /// `unknown_style` = a style gone from the catalog, `invalid` = a preset it does not sell; nothing
@@ -1239,18 +1260,34 @@ final class APIClient {
     /// The logo file itself (≤ 5 MB; the server sniffs PNG / JPEG / SVG / PDF). 413 `too_large`,
     /// 400 `unsupported_type`. The first logo switches "Add my logo" on.
     func uploadBrandLogo(_ data: Data, fileName: String, contentType: String) async throws -> BrandSettings {
-        try await uploadBrandFile("account/brand/logo", data, fileName: fileName, contentType: contentType)
+        try await uploadBrandFile("account/brand/logo", data, query: ["name": fileName], contentType: contentType).brand
+    }
+
+    /// V6: one more own style for `addonId` ("color" | "siteplan"), at most 10 each; the file rules
+    /// and refusals of `uploadStyleSample`, and 409 `too_many_styles`. No title = the server names
+    /// it "My style N". `styleId` = the new template.
+    func uploadStyle(_ data: Data, addonId: String, title: String?, fileName: String, contentType: String) async throws -> BrandResponse {
+        var query = ["addon": addonId, "name": fileName]
+        if let title { query["title"] = title }
+        return try await uploadBrandFile("account/brand/styles", data, query: query, contentType: contentType)
+    }
+
+    /// V6: an own style gone, "custom" too. The server clears it from the saved defaults. 404 =
+    /// already gone.
+    func deleteStyle(_ id: String) async throws -> BrandSettings {
+        let response: BrandResponse = try await send("account/brand/styles/\(id)", method: "DELETE")
+        return response.brand
     }
 
     /// F9b: the customer's own style, a plan whose look they want (≤ 5 MB; PNG / JPEG / PDF, sniffed;
     /// the logo's refusals, SVG = `unsupported_type`). Answers with `styleSample` set: the colour
-    /// style "custom" is then in this customer's catalog.
+    /// style "custom" is then in this customer's catalog. V6: only for a server without `ownStyles`.
     func uploadStyleSample(_ data: Data, fileName: String, contentType: String) async throws -> BrandSettings {
-        try await uploadBrandFile("account/brand/style-sample", data, fileName: fileName, contentType: contentType)
+        try await uploadBrandFile("account/brand/style-sample", data, query: ["name": fileName], contentType: contentType).brand
     }
 
-    private func uploadBrandFile(_ path: String, _ data: Data, fileName: String, contentType: String) async throws -> BrandSettings {
-        var request = try makeRequest(path: path, method: "POST", json: nil, query: ["name": fileName], timeout: 120)
+    private func uploadBrandFile(_ path: String, _ data: Data, query: [String: String], contentType: String) async throws -> BrandResponse {
+        var request = try makeRequest(path: path, method: "POST", json: nil, query: query, timeout: 120)
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         let (body, response) = try await URLSession.shared.upload(for: request, from: data)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -1265,7 +1302,7 @@ final class APIClient {
             )
         }
         do {
-            return try JSONDecoder().decode(BrandResponse.self, from: body).brand
+            return try JSONDecoder().decode(BrandResponse.self, from: body)
         } catch is DecodingError {
             throw UnreadableResponse()
         }

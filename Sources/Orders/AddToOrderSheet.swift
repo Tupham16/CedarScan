@@ -112,7 +112,8 @@ struct AddToOrderSheet: View {
                 }
             }
             .task {
-                await load()
+                // Runs again when the style viewer over this sheet closes (`TemplatePicker`).
+                if offer == nil { await load() }
             }
         }
         // A purchase in flight is not something a swipe can take back (its answer holds the order).
@@ -465,7 +466,7 @@ struct AddToOrderSheet: View {
         }
     }
 
-    /// Switching on an add-on with styles picks the My brand style (colour, F9), else its first style
+    /// Switching on an add-on with styles picks the style saved in Defaults, else its first style
     /// (the server records "no template chosen" otherwise) — as `OrderSheet.addonBinding`.
     private func addonBinding(_ item: ExtrasOfferItem) -> Binding<Bool> {
         Binding(
@@ -474,7 +475,7 @@ struct AddToOrderSheet: View {
                 if on {
                     selectedAddons.insert(item.id)
                     let templates = item.templates ?? []
-                    let saved = item.id == BrandStyles.colorAddonId ? BrandStyles.preferred(offer?.brand, in: templates) : nil
+                    let saved = BrandStyles.preferred(offer?.brand, for: item.id, in: templates)
                     if selectedTemplates[item.id] == nil, let first = saved ?? templates.first?.id {
                         selectedTemplates[item.id] = first
                     }

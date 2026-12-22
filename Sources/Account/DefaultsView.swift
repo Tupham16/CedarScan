@@ -16,22 +16,32 @@ import UniformTypeIdentifiers
 // choices, as before (server `withPresets`). A colour default now ticks Color (reverses F9). The
 // customer can upload their own style: the colour style "custom" of their catalog, usable at once.
 // Colour is free since 03/11: every price shown here is the catalog's, ✗ written in the app.
+//
+// V6 (22/12; mockup `v6-styles\`): "Floor plan style" and "Site plan style", each with up to 10 of the
+// customer's own styles; the default site plan style is saved also when site plan is not always added.
 
 /// The colour add-on and the style a form pre-selects for it. Shared by `DefaultsView`, `OrderSheet`
 /// and `AddToOrderSheet`. No agency styles (owner 21/10): a customer who asks gets a custom one.
 enum BrandStyles {
     static let colorAddonId = "color"
+    static let sitePlanAddonId = "siteplan"
     /// F9b: Order defaults' Black & white tile = no colour (the plain 2D plan). App-only, never sent.
     static let bwId = "bw"
-    /// F9b: the customer's own style in their catalog (server `OWN_STYLE_ID`).
+    /// F9b: the customer's first own style (server `OWN_STYLE_ID`); V6: the others are "own-…".
     static let ownStyleId = "custom"
     /// F9b: what presets may hold (server `PRESET_ADDONS`; ✗ express: it depends on the home).
-    static let presetAddonIds: Set<String> = [colorAddonId, "siteplan", "dwg"]
+    static let presetAddonIds: Set<String> = [colorAddonId, sitePlanAddonId, "dwg"]
 
-    /// The saved default style when `list` offers it.
-    static func preferred(_ brand: BrandSettings?, in list: [CatalogTemplate]) -> String? {
-        guard let id = brand?.styleId, list.contains(where: { $0.id == id }) else { return nil }
-        return id
+    /// The saved default style of this add-on (colour, V6 site plan) when `list` offers it.
+    static func preferred(_ brand: BrandSettings?, for addonId: String, in list: [CatalogTemplate]) -> String? {
+        let saved: String?
+        switch addonId {
+        case colorAddonId: saved = brand?.styleId
+        case sitePlanAddonId: saved = brand?.sitePlanStyleId
+        default: saved = nil
+        }
+        guard let saved, list.contains(where: { $0.id == saved }) else { return nil }
+        return saved
     }
 }
 
@@ -62,12 +72,12 @@ extension OrderPresets {
         let addons = Set((d?.addonIds ?? []).filter { validAddonIds.contains($0) })
         // Mẫu mặc định cho addon đã chọn sẵn + có picker: lấy mẫu lần trước nếu còn hợp lệ, không
         // thì mẫu đầu. Addon chưa chọn thì để trống — tự chọn mẫu đầu khi khách bật (xem toggle).
-        // F9: the saved default style comes first for colour.
+        // F9: the saved default style comes first (colour; V6: site plan too).
         var tpls: [String: String] = [:]
         for addon in catalog.addons {
             guard let templates = addon.templates, !templates.isEmpty, addons.contains(addon.id) else { continue }
             let saved = d?.templates?[addon.id]
-            let brandStyle = addon.id == BrandStyles.colorAddonId ? BrandStyles.preferred(catalog.brand, in: templates) : nil
+            let brandStyle = BrandStyles.preferred(catalog.brand, for: addon.id, in: templates)
             tpls[addon.id] = brandStyle ?? ((saved != nil && templates.contains { $0.id == saved }) ? saved! : templates.first!.id)
         }
         self.init(packageIds: pkgs, addonIds: addons, templates: tpls)
@@ -109,7 +119,7 @@ struct DefaultsView: View {
 
     /// The parts of the screen: where a refusal shows, which file goes up.
     private enum Part {
-        case logo, style, extras
+        case logo, style, sitePlan, extras
     }
 
     @State private var catalog: CatalogResponse?
@@ -119,11 +129,11 @@ struct DefaultsView: View {
     @State private var loadError: String?
     /// A settings save is out: the controls wait for it (two quick changes must not cross).
     @State private var saving = false
-    /// The file going up (logo or own style); the controls wait for it too.
+    /// The file going up (logo or an own style); the controls wait for it too.
     @State private var uploading: Part?
     /// The last refusal, shown in the section of the control that met it.
     @State private var problem: (part: Part, text: String)?
-    /// The file menu and pickers below serve the logo and the own style: the one asked for.
+    /// The file menu and pickers below serve the logo and both kinds of own style: the one asked for.
     @State private var fileTarget = Part.logo
     @State private var showFileMenu = false
     @State private var showPhotos = false
@@ -145,19 +155,33 @@ struct DefaultsView: View {
         catalog?.addons.first { $0.id == BrandStyles.colorAddonId }
     }
 
-    /// The colour styles as the server lists them for this customer (`withOwnStyle`): "Your style"
-    /// first while a sample is saved — made from `brand`, so an upload or a removal shows at once.
-    private var styles: [CatalogTemplate] {
-        let listed = (colorAddon?.templates ?? []).filter { $0.id != BrandStyles.ownStyleId }
-        guard !listed.isEmpty, let sample = brand.styleSample else { return listed }
-        let own = CatalogTemplate(id: BrandStyles.ownStyleId, name: String(localized: "Your style"),
-                                  imageUrl: sample.url, contentType: sample.contentType)
+    /// V6: false = a server that keeps one colour sample only, and no site plan style.
+    private var keepsOwnStyles: Bool { brand.ownStyles != nil }
+
+    private var styles: [CatalogTemplate] { styles(for: BrandStyles.colorAddonId) }
+    private var sitePlanStyles: [CatalogTemplate] { styles(for: BrandStyles.sitePlanAddonId) }
+
+    /// An add-on's styles as the server lists them for this customer: their own first — made from
+    /// `brand`, so an upload or a removal shows at once.
+    private func styles(for addonId: String) -> [CatalogTemplate] {
+        let listed = (catalog?.addons.first { $0.id == addonId }?.templates ?? [])
+            .filter { $0.own != true && $0.id != BrandStyles.ownStyleId }
+        guard !listed.isEmpty else { return [] }
+        if let saved = brand.ownStyles {
+            let own = saved.filter { $0.addonId == addonId }.map {
+                CatalogTemplate(id: $0.id, name: $0.name, imageUrl: $0.url, contentType: $0.contentType, own: true)
+            }
+            return own + listed
+        }
+        guard addonId == BrandStyles.colorAddonId, let sample = brand.styleSample else { return listed }
+        let own = CatalogTemplate(id: BrandStyles.ownStyleId, name: sample.name,
+                                  imageUrl: sample.url, contentType: sample.contentType, own: true)
         return [own] + listed
     }
 
     /// F9b: no colour = the plain 2D plan, first in the row (its picture is the server's).
     private var bwTile: CatalogTemplate {
-        CatalogTemplate(id: BrandStyles.bwId, name: String(localized: "B&W"), imageUrl: colorAddon?.bwImageUrl, contentType: nil)
+        CatalogTemplate(id: BrandStyles.bwId, name: String(localized: "Default"), imageUrl: colorAddon?.bwImageUrl, contentType: nil)
     }
 
     /// The package every order has unless the customer picks others (2D).
@@ -183,8 +207,7 @@ struct DefaultsView: View {
                 .navigationTitle(String(localized: "Defaults"))
                 .navigationDestination(isPresented: $showEditor) {
                     StyleEditorView(
-                        style: OrderPrefs.customStyle,
-                        onSave: { png, name, colors in await saveCustomStyle(png, name: name, colors: colors) },
+                        onSave: { png, name in await saveCustomStyle(png, name: name) },
                         onUploadFile: {
                             showEditor = false
                             // After the pop: a dialog asked for while the screen is leaving can be dropped.
@@ -225,8 +248,14 @@ struct DefaultsView: View {
             noteSection
             if catalog == nil {
                 serverStateSection
-            } else if !styles.isEmpty {
-                styleSection
+            } else {
+                if !styles.isEmpty {
+                    styleSection
+                }
+                // A server that cannot keep a site plan style: only the "always add" one can change.
+                if !sitePlanStyles.isEmpty, keepsOwnStyles || presets.addonIds.contains(BrandStyles.sitePlanAddonId) {
+                    sitePlanSection
+                }
             }
         }
         .fogScreen()
@@ -234,18 +263,19 @@ struct DefaultsView: View {
         .scrollDismissesKeyboard(.immediately)
         // Tab roots get no room from the TabView's inset (`tabRootBarRoom`).
         .tabRootBarRoom()
-        .confirmationDialog(fileTarget == .style ? String(localized: "Your style") : String(localized: "Your logo"),
-                            isPresented: $showFileMenu, titleVisibility: .hidden) {
+        .confirmationDialog(fileMenuTitle, isPresented: $showFileMenu,
+                            titleVisibility: fileTarget == .logo ? .hidden : .visible) {
             // A picker opened while the action sheet is still leaving can be dropped: one beat later.
             Button(String(localized: "Choose from Photos")) { present { showPhotos = true } }
             Button(String(localized: "Choose from Files")) { present { showFiles = true } }
             if fileTarget == .logo, brand.logo != nil {
                 Button(String(localized: "Remove logo"), role: .destructive) { removeLogo() }
             }
-            if fileTarget == .style, brand.styleSample != nil {
-                Button(String(localized: "Remove your style"), role: .destructive) { removeStyle() }
-            }
             Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            if fileTarget != .logo {
+                Text(String(localized: "PNG, JPG or PDF, up to 5 MB."))
+            }
         }
         .photosPicker(isPresented: $showPhotos, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -256,11 +286,19 @@ struct DefaultsView: View {
         }
         // An own style is a plan to look at: no SVG (iOS cannot show one; the server refuses it).
         .fileImporter(isPresented: $showFiles,
-                      allowedContentTypes: fileTarget == .style ? [.png, .jpeg, .pdf] : [.png, .jpeg, .svg, .pdf],
+                      allowedContentTypes: fileTarget == .logo ? [.png, .jpeg, .svg, .pdf] : [.png, .jpeg, .pdf],
                       allowsMultipleSelection: false) { result in
             guard case .success(let urls) = result, let url = urls.first else { return }
             let part = fileTarget
             Task { await uploadFile(url, as: part) }
+        }
+    }
+
+    private var fileMenuTitle: String {
+        switch fileTarget {
+        case .style: return String(localized: "Floor plan style")
+        case .sitePlan: return String(localized: "Site plan style")
+        case .logo, .extras: return String(localized: "Your logo")
         }
     }
 
@@ -422,17 +460,38 @@ struct DefaultsView: View {
     private var styleSection: some View {
         Section {
             Group {
-                TemplatePicker(templates: [bwTile] + styles, selection: styleBinding, showsPreview: false)
-                ownStyleRow
+                TemplatePicker(templates: [bwTile] + styles, selection: styleBinding,
+                               onDelete: { removeStyle($0.id, in: .style) })
+                addStyleRow(.style)
                 problemRow(.style)
             }
             .disabled(busy)
             .listRowBackground(Theme.card)
         } header: {
-            sectionHeader(String(localized: "Style"))
+            sectionHeader(String(localized: "Floor plan style"))
         } footer: {
             // A price sentence: read whole in every language (trap #44).
             WrappedText(styleFooter, style: .footnote, color: .secondaryLabel)
+        }
+    }
+
+    /// V6: shown whether or not site plan is always added.
+    private var sitePlanSection: some View {
+        Section {
+            Group {
+                TemplatePicker(templates: sitePlanStyles, selection: sitePlanBinding,
+                               onDelete: { removeStyle($0.id, in: .sitePlan) })
+                if keepsOwnStyles {
+                    addStyleRow(.sitePlan)
+                }
+                problemRow(.sitePlan)
+            }
+            .disabled(busy)
+            .listRowBackground(Theme.card)
+        } header: {
+            sectionHeader(String(localized: "Site plan style"))
+        } footer: {
+            WrappedText(String(localized: "Used when an order has a site plan."), style: .footnote, color: .secondaryLabel)
         }
     }
 
@@ -444,35 +503,32 @@ struct DefaultsView: View {
             : String(localized: "Black & white is included. Each color style adds $\(price) to an order.")
     }
 
-    /// V5 (mockup "+ Create custom style"): the customer's own style — the style editor (seven
-    /// colours). A file as the sample (F9b: Photos, Files, and Remove once saved) is one tap further:
-    /// "Upload a sample file instead" there.
-    private var ownStyleRow: some View {
+    /// V6 (mockup "+ Add your own style"). Floor plan: the style editor (seven colours), a file one
+    /// tap further ("Upload a sample file instead" there). Site plan: a file (Photos, Files).
+    private func addStyleRow(_ part: Part) -> some View {
         Button {
             problem = nil
-            // A sample that is a FILE (not this phone's colours): the file menu as before 2.80
-            // (Photos, Files, Remove) — ✗ the editor, whose Save would replace the file unasked.
-            if let sample = brand.styleSample, OrderPrefs.customStyle?.url != sample.url {
-                openFileMenu(.style)
-            } else {
+            if part == .style {
                 showEditor = true
+            } else {
+                openFileMenu(part)
             }
         } label: {
             HStack(spacing: 10) {
-                if uploading == .style {
+                if uploading == part {
                     ProgressView()
                     Text(String(localized: "Uploading…"))
                         .foregroundStyle(Color.secondary)
                 } else {
                     Image(systemName: "plus")
                         .accessibilityHidden(true)
-                    Text(brand.styleSample == nil ? String(localized: "Create custom style") : String(localized: "Change your style"))
+                    Text(addStyleTitle)
                         // A wrapped label can be squeezed to one cut line (trap #47d).
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .fontWeight(.medium)
+            .fontWeight(.semibold)
             .foregroundStyle(Theme.accentText)
             .padding(.vertical, 4)
             .contentShape(Rectangle())
@@ -480,8 +536,14 @@ struct DefaultsView: View {
         .buttonStyle(.plain)
     }
 
-    /// F9b "Add to every order": priced rows as the order form's add-ons; site plan shows its styles
-    /// while on.
+    /// A server before V6 keeps one sample: a new one replaces it, and the row says so.
+    private var addStyleTitle: String {
+        !keepsOwnStyles && brand.styleSample != nil
+            ? String(localized: "Change your style")
+            : String(localized: "Add your own style")
+    }
+
+    /// F9b "Add to every order": priced rows as the order form's add-ons.
     private var extrasSection: some View {
         Section {
             Group {
@@ -493,9 +555,6 @@ struct DefaultsView: View {
                 ForEach(extraAddons) { addon in
                     Toggle(isOn: alwaysBinding(addon)) {
                         priceRow(addon.name, addon.price)
-                    }
-                    if presets.addonIds.contains(addon.id), let templates = addon.templates, !templates.isEmpty {
-                        TemplatePicker(templates: templates, selection: templateBinding(addon.id), showsPreview: false)
                     }
                 }
                 problemRow(.extras)
@@ -603,7 +662,8 @@ struct DefaultsView: View {
         )
     }
 
-    /// As `OrderSheet.addonBinding`: switching on an add-on with styles picks its first one.
+    /// As `OrderSheet.addonBinding`: switching on an add-on with styles picks the saved one, else
+    /// its first.
     private func addonBinding(_ addon: CatalogAddon) -> Binding<Bool> {
         Binding(
             get: { presets.addonIds.contains(addon.id) },
@@ -611,7 +671,9 @@ struct DefaultsView: View {
                 var next = presets
                 if on {
                     next.addonIds.insert(addon.id)
-                    if next.templates[addon.id] == nil, let first = addon.templates?.first?.id {
+                    let list = styles(for: addon.id)
+                    if next.templates[addon.id] == nil,
+                       let first = BrandStyles.preferred(brand, for: addon.id, in: list) ?? list.first?.id {
                         next.templates[addon.id] = first
                     }
                 } else {
@@ -623,16 +685,35 @@ struct DefaultsView: View {
         )
     }
 
-    private func templateBinding(_ addonId: String) -> Binding<String?> {
+    /// What an order with a site plan starts with: the "always add" one, else the saved default, else
+    /// the first (as the order form picks it).
+    private var sitePlanSelection: String? {
+        let id = BrandStyles.sitePlanAddonId
+        return presets.templates[id] ?? BrandStyles.preferred(brand, for: id, in: sitePlanStyles) ?? sitePlanStyles.first?.id
+    }
+
+    private var sitePlanBinding: Binding<String?> {
         Binding(
-            get: { presets.templates[addonId] },
+            get: { sitePlanSelection },
             set: { id in
-                guard let id, id != presets.templates[addonId] else { return }
-                var next = presets
-                next.templates[addonId] = id
-                save([:], presets: next, in: .extras)
+                guard let id, id != sitePlanSelection else { return }
+                pickSitePlanStyle(id)
             }
         )
+    }
+
+    /// The default (V6) and, while site plan is always added, the presets' style: the same one.
+    private func pickSitePlanStyle(_ id: String) {
+        var next: OrderPresets?
+        if presets.addonIds.contains(BrandStyles.sitePlanAddonId) {
+            next = presets
+            next?.templates[BrandStyles.sitePlanAddonId] = id
+        }
+        if keepsOwnStyles {
+            save(["sitePlanStyleId": id], brand: brand.with(sitePlanStyleId: .some(id)), presets: next, in: .sitePlan)
+        } else {
+            save([:], presets: next, in: .sitePlan)
+        }
     }
 
     /// Reads the catalog (styles, prices, saved settings). With one on screen it is a refresh: not
@@ -694,6 +775,7 @@ struct DefaultsView: View {
                 var back = brand
                 if fields["addLogo"] != nil { back = back.with(addLogo: before.addLogo) }
                 if fields["styleId"] != nil { back = back.with(styleId: .some(before.styleId)) }
+                if fields["sitePlanStyleId"] != nil { back = back.with(sitePlanStyleId: .some(before.sitePlanStyleId)) }
                 brand = back
                 if asked != nil { presets = presetsBefore }
                 problem = (part, message(for: error))
@@ -718,7 +800,7 @@ struct DefaultsView: View {
         presets = OrderPresets(fresh)
     }
 
-    // MARK: Files (logo, own style)
+    // MARK: Files (logo, own styles)
 
     private func openFileMenu(_ part: Part) {
         problem = nil
@@ -746,7 +828,7 @@ struct DefaultsView: View {
                 problem = (part, String(localized: "Could not read that photo."))
                 return
             }
-            let name = part == .style ? "style" : "logo"
+            let name = part == .logo ? "logo" : "style"
             try await upload(file.data, fileName: "\(name).\(file.ext)", contentType: file.mimeType, as: part)
         } catch {
             problem = (part, message(for: error, upload: part))
@@ -776,37 +858,40 @@ struct DefaultsView: View {
         }
     }
 
-    /// A new own style becomes the default style at once (approved mockup f9b-3).
-    private func upload(_ data: Data, fileName: String, contentType: String, as part: Part) async throws {
+    /// A new own style becomes the default style at once (approved mockups f9b-3, v6-styles).
+    private func upload(_ data: Data, fileName: String, contentType: String, as part: Part, title: String? = nil) async throws {
         edits += 1
-        if part == .style {
-            brand = try await APIClient.shared.uploadStyleSample(data, fileName: fileName, contentType: contentType)
-            // The sample is now this file: colours picked in the style editor describe the old one
-            // (the editor's own save writes its colours right after, `saveCustomStyle`).
-            OrderPrefs.clearCustomStyle()
-            if styleSelection != BrandStyles.ownStyleId { pickStyle(BrandStyles.ownStyleId) }
-        } else {
+        switch part {
+        case .logo, .extras:
             brand = try await APIClient.shared.uploadBrandLogo(data, fileName: fileName, contentType: contentType)
+        case .style where !keepsOwnStyles:
+            brand = try await APIClient.shared.uploadStyleSample(data, fileName: fileName, contentType: contentType)
+            if styleSelection != BrandStyles.ownStyleId { pickStyle(BrandStyles.ownStyleId) }
+        case .style, .sitePlan:
+            let addonId = part == .style ? BrandStyles.colorAddonId : BrandStyles.sitePlanAddonId
+            let answer = try await APIClient.shared.uploadStyle(data, addonId: addonId, title: title,
+                                                                fileName: fileName, contentType: contentType)
+            brand = answer.brand
+            guard let id = answer.styleId else { return }
+            if part == .style {
+                pickStyle(id)
+            } else {
+                pickSitePlanStyle(id)
+            }
         }
     }
 
-    /// The style editor's Save: its picture becomes the own style — the same upload as a file, so
-    /// "custom" is then the default style — and name + colours stay on this phone for the order
-    /// note (`OrderPrefs.composedNote`). nil = done, else what to show in the editor.
-    private func saveCustomStyle(_ png: Data, name: String, colors: [String]) async -> String? {
-        guard !busy, let owner = account.customer?.id else {
+    /// The style editor's Save: its picture becomes an own style — the same upload as a file, so it
+    /// is then the default style. nil = done, else what to show in the editor.
+    private func saveCustomStyle(_ png: Data, name: String?) async -> String? {
+        guard !busy else {
             return String(localized: "Something went wrong. Please try again.")
         }
         uploading = .style
         problem = nil
         defer { uploading = nil }
         do {
-            try await upload(png, fileName: "style.png", contentType: "image/png", as: .style)
-            // With the picture the server made of them: the note line is written only while that
-            // one is the account's sample (`OrderPrefs.composedNote`).
-            if let url = brand.styleSample?.url {
-                OrderPrefs.saveCustomStyle(name: name, colors: colors, url: url, owner: owner)
-            }
+            try await upload(png, fileName: "style.png", contentType: "image/png", as: .style, title: name)
             return nil
         } catch {
             return message(for: error, upload: .style)
@@ -828,28 +913,37 @@ struct DefaultsView: View {
         }
     }
 
-    private func removeStyle() {
+    /// The viewer's trash (confirmed there).
+    private func removeStyle(_ id: String, in part: Part) {
         guard !busy else { return }
+        let addonId = part == .sitePlan ? BrandStyles.sitePlanAddonId : BrandStyles.colorAddonId
         saving = true
         edits += 1
         problem = nil
         Task { @MainActor in
+            defer { saving = false }
             do {
-                brand = try await APIClient.shared.deleteStyleSample()
-                OrderPrefs.clearCustomStyle()
-                // As the server does, colour stays on with the first style (at once: no tile picked
-                // while the read below is out) …
-                if presets.templates[BrandStyles.colorAddonId] == BrandStyles.ownStyleId {
-                    presets.templates[BrandStyles.colorAddonId] = styles.first?.id
+                if keepsOwnStyles {
+                    brand = try await APIClient.shared.deleteStyle(id)
+                } else {
+                    brand = try await APIClient.shared.deleteStyleSample()
                 }
-                // … then what it holds now (it also dropped "custom" from a saved style not shown here).
-                if let fresh = try? await APIClient.shared.brandCatalog() {
-                    show(fresh)
+                // As the server does, the add-on stays on with the first style (at once: no tile
+                // picked while the read below is out) …
+                if presets.templates[addonId] == id {
+                    presets.templates[addonId] = styles(for: addonId).first?.id
                 }
             } catch {
-                problem = (.style, message(for: error))
+                // 404 = already gone (another phone): the read below shows it.
+                if (error as? APIError)?.statusCode != 404 {
+                    problem = (part, message(for: error))
+                    return
+                }
             }
-            saving = false
+            // … then what it holds now (it also dropped the style from saved defaults not shown here).
+            if let fresh = try? await APIClient.shared.brandCatalog() {
+                show(fresh)
+            }
         }
     }
 
@@ -858,9 +952,10 @@ struct DefaultsView: View {
         switch (error as? APIError)?.code {
         case "too_large": return String(localized: "This file is larger than 5 MB. Please choose a smaller one.")
         case "unsupported_type":
-            return part == .style
-                ? String(localized: "Please choose a PNG, JPG or PDF file.")
-                : String(localized: "Please choose a PNG, JPG, SVG or PDF file.")
+            return part == .logo
+                ? String(localized: "Please choose a PNG, JPG, SVG or PDF file.")
+                : String(localized: "Please choose a PNG, JPG or PDF file.")
+        case "too_many_styles": return String(localized: "You already have 10 styles of your own here. Delete one to add another.")
         case "unknown_style": return String(localized: "This style is no longer available. Please choose another.")
         // Server-side storage down, or an account the app would not show this screen to.
         case "storage", "email_unverified": return String(localized: "Something went wrong. Please try again.")
@@ -982,15 +1077,20 @@ enum LogoImageEncoder {
         let ext: String
     }
 
-    static func encode(_ raw: Data, maxBytes: Int) -> File? {
+    /// At most 2048 px on the long side, upright. V6: also the style viewer's pictures.
+    static func downsampled(_ raw: Data) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 2048,
             kCGImageSourceShouldCacheImmediately: true,
         ]
-        guard let source = CGImageSourceCreateWithData(raw as CFData, nil),
-              let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        guard let source = CGImageSourceCreateWithData(raw as CFData, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+
+    static func encode(_ raw: Data, maxBytes: Int) -> File? {
+        guard let cgImage = downsampled(raw) else { return nil }
         let image = UIImage(cgImage: cgImage)
         let alpha = hasAlpha(cgImage)
         if alpha, let png = image.pngData(), png.count <= maxBytes {
@@ -1027,7 +1127,8 @@ enum LogoImageEncoder {
 
 extension BrandSettings {
     /// A copy with some fields changed (`.some(nil)` clears a style).
-    func with(addLogo: Bool? = nil, styleId: String?? = nil) -> BrandSettings {
-        BrandSettings(logo: logo, addLogo: addLogo ?? self.addLogo, styleId: styleId ?? self.styleId, styleSample: styleSample)
+    func with(addLogo: Bool? = nil, styleId: String?? = nil, sitePlanStyleId: String?? = nil) -> BrandSettings {
+        BrandSettings(logo: logo, addLogo: addLogo ?? self.addLogo, styleId: styleId ?? self.styleId, styleSample: styleSample,
+                      ownStyles: ownStyles, sitePlanStyleId: sitePlanStyleId ?? self.sitePlanStyleId)
     }
 }

@@ -1309,7 +1309,9 @@ struct OrderSheet: View {
                 }
             }
             .task {
-                await loadCatalog()
+                // 🔴 Runs again when the style viewer over this form closes (`TemplatePicker`): a
+                // second read would put every choice back to the defaults.
+                if catalog == nil { await loadCatalog() }
             }
             // F10b: the team (and its card) as of now, for the line under Place order.
             .task {
@@ -1458,7 +1460,7 @@ struct OrderSheet: View {
                     selectedAddons.insert(addon.id)
                     let templates = addon.templates ?? []
                     if selectedTemplates[addon.id] == nil,
-                       let firstTpl = Self.brandStyle(for: addon, catalog?.brand, in: templates) ?? templates.first?.id {
+                       let firstTpl = BrandStyles.preferred(catalog?.brand, for: addon.id, in: templates) ?? templates.first?.id {
                         selectedTemplates[addon.id] = firstTpl
                     }
                 } else {
@@ -1469,11 +1471,6 @@ struct OrderSheet: View {
         )
     }
 
-    /// F9: the My brand style, for the colour add-on only, when this form offers it.
-    private static func brandStyle(for addon: CatalogAddon, _ brand: BrandSettings?, in templates: [CatalogTemplate]) -> String? {
-        addon.id == BrandStyles.colorAddonId ? BrandStyles.preferred(brand, in: templates) : nil
-    }
-
     /// Picker mẫu cho color/siteplan — the shared `TemplatePicker` (Orders v2 C moved its body there).
     private func templatePicker(addonId: String, templates: [CatalogTemplate]) -> some View {
         TemplatePicker(
@@ -1481,8 +1478,7 @@ struct OrderSheet: View {
             selection: Binding(
                 get: { selectedTemplates[addonId] },
                 set: { selectedTemplates[addonId] = $0 }
-            ),
-            showsPreview: false
+            )
         )
     }
 
@@ -1751,7 +1747,10 @@ struct OrderSheet: View {
         let tile = CatalogTemplate(id: BrandStyles.bwId, name: String(localized: "Default"),
                                    imageUrl: color.bwImageUrl, contentType: nil)
         return VStack(alignment: .leading, spacing: 6) {
-            TemplatePicker(templates: [tile] + (color.templates ?? []), selection: styleBinding(color), showsPreview: false)
+            TemplatePicker(templates: [tile] + (color.templates ?? []), selection: styleBinding(color))
+                // As the Add-ons row: ✗ its full-screen viewer open when the verify-email gate has
+                // to present during Place order.
+                .disabled(isBusy)
             WrappedText(color.price == 0
                         ? String(localized: "Color styles are included in the price.")
                         : String(localized: "Black & white is included. Each color style adds $\(color.price) to an order."),
@@ -2377,15 +2376,9 @@ struct OrderSheet: View {
         let filesSnapshot = orderFiles.map { ["name": $0.name, "url": $0.url] }
         // N10: within the server's limits (the fields above stop there already; the property name
         // and the coupon come from elsewhere and are cut only here).
-        // V5: the note sent = Defaults' lines (paper size, orientation, custom style colours: no
-        // field on the server yet), Defaults' note, then this order's — composed HERE, at the tap.
-        let color = BrandStyles.colorAddonId
-        let ownStyle = catalog?.addons.first { $0.id == color }?.templates?.first { $0.id == BrandStyles.ownStyleId }
-        let notesSnapshot = OrderPrefs.composedNote(
-            orderNote: Self.cut(notes, Self.maxNotes),
-            colorTemplate: selectedAddons.contains(color) ? templatesSnapshot[color] : nil,
-            ownStyleURL: ownStyle?.imageUrl
-        )
+        // V5: the note sent = Defaults' lines (paper size, orientation: no field on the server
+        // yet), Defaults' note, then this order's — composed HERE, at the tap.
+        let notesSnapshot = OrderPrefs.composedNote(orderNote: Self.cut(notes, Self.maxNotes))
         let unitSnapshot = unitSystem
         let languageSnapshot = language
         let floorNamingSnapshot = Self.cut(floorNaming, Self.maxFloorNaming)
