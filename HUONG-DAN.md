@@ -48,10 +48,9 @@ biết bản vẽ này của căn nào. Gõ địa chỉ tự do, không ép đ�
 
 Bấm **"Bắt đầu quét"** rồi đi một vòng. Trong lúc quét:
 
-- **Lưới trắng** = đã vào mô hình. **Lưới đỏ** = chưa ghi được, cần quét lại chỗ đó.
-  **Vùng phủ đỏ mờ** = chưa quét tới, hãy hướng camera vào đó. Riêng **kính và cửa sổ luôn đỏ**
+- **Lưới trắng** = đã vào mô hình. **Lưới xanh dương** = chưa ghi được, cần quét lại chỗ đó.
+  **Vùng phủ xanh dương** = chưa quét tới, hãy hướng camera vào đó. Riêng **kính và cửa sổ luôn xanh**
   (tia LiDAR xuyên qua kính, không đo được) — cứ bỏ qua, không phải lỗi.
-  (Tắt/bật lưới bằng nút góc trên phải.)
 - App **nhắc bạn theo thời gian thực** bằng viền màn hình nhấp nháy + rung: *Đi chậm lại*,
   *Xoay chậm lại*, *Bật thêm đèn*, *Đứng yên một chút*.
   Có thể bật thêm nhắc **bằng giọng nói** ở tab Tài khoản (sau khi đăng nhập).

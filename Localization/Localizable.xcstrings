@@ -3720,6 +3720,53 @@
         }
       }
     },
+    "Blue = not scanned yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modrá = zatím nenaskenováno"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blau = noch nicht gescannt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul = aún sin escanear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleu = pas encore numérisé"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blauw = nog niet gescand"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modrá = zatiaľ nenaskenované"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xanh dương = chưa quét"
+          }
+        }
+      }
+    },
     "Both (ft & m)": {
       "extractionState": "manual",
       "localizations": {
@@ -9172,49 +9219,49 @@
         }
       }
     },
-    "Glass and windows always stay red — skip them. Stairs and multiple floors are fine.": {
+    "Glass and windows always stay blue — skip them. Stairs and multiple floors are fine.": {
       "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sklo a okna zůstávají vždy červená — přeskočte je. Schody i více podlaží jsou v pořádku."
+            "value": "Sklo a okna zůstávají vždy modrá — přeskočte je. Schody i více podlaží jsou v pořádku."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glas und Fenster bleiben immer rot — einfach überspringen. Treppen und mehrere Etagen sind kein Problem."
+            "value": "Glas und Fenster bleiben immer blau — einfach überspringen. Treppen und mehrere Etagen sind kein Problem."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El vidrio y las ventanas siempre quedan en rojo — ignóralos. Las escaleras y varias plantas no son problema."
+            "value": "El vidrio y las ventanas siempre quedan en azul — ignóralos. Las escaleras y varias plantas no son problema."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le verre et les fenêtres restent toujours rouges — ignorez-les. Escaliers et étages multiples, aucun problème."
+            "value": "Le verre et les fenêtres restent toujours bleus — ignorez-les. Escaliers et étages multiples, aucun problème."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glas en ramen blijven altijd rood — sla die over. Trappen en meerdere verdiepingen zijn prima."
+            "value": "Glas en ramen blijven altijd blauw — sla die over. Trappen en meerdere verdiepingen zijn prima."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sklo a okná zostávajú vždy červené — preskočte ich. Schody aj viaceré podlažia sú v poriadku."
+            "value": "Sklo a okná zostávajú vždy modré — preskočte ich. Schody aj viaceré podlažia sú v poriadku."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kính/cửa sổ luôn đỏ — bỏ qua. Cầu thang/nhiều tầng thoải mái."
+            "value": "Kính/cửa sổ luôn xanh dương — bỏ qua. Cầu thang/nhiều tầng thoải mái."
           }
         }
       }
@@ -17820,53 +17867,6 @@
         }
       }
     },
-    "Red = not scanned yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Červená = zatím nenaskenováno"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rot = noch nicht gescannt"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rojo = aún sin escanear"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rouge = pas encore numérisé"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rood = nog niet gescand"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Červená = zatiaľ nenaskenované"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Màu đỏ = chưa quét"
-          }
-        }
-      }
-    },
     "Refunded": {
       "extractionState": "manual",
       "localizations": {
@@ -23456,53 +23456,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mẹo"
-          }
-        }
-      }
-    },
-    "Toggle scan mesh": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zobrazit/skrýt síť skenu"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan-Mesh ein-/ausblenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar u ocultar la malla del escaneo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher/masquer le maillage"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scanmesh aan/uit"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapnúť/vypnúť sieť skenu"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bật/tắt lưới quét"
           }
         }
       }

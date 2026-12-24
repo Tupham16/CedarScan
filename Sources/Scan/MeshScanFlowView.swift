@@ -104,7 +104,6 @@ struct MeshScanFlowView: View {
     /// luật "default value expression thừa hưởng isolation" (SE-0411, Swift 5.10). Dựng thẳng
     /// trong thân init thì đúng ở mọi phiên bản — và máy này không compile được để thử.
     @StateObject private var saveProgress: ScanSaveProgress
-    @AppStorage("showScanMesh") private var showScanMesh = true
 
     /// ⚠ `onOrderNow` VÀ `onScanMore` PHẢI được truyền kèm NHÃN ở call-site. Viết trailing closure mà bỏ nhãn thì
     /// forward-scan (SE-0286) khớp closure đó vào `onOrderNow` chứ không phải `onFinish` → lỗi
@@ -153,8 +152,8 @@ struct MeshScanFlowView: View {
             // Trần hiển thị 600k (RoomPlan chỉ 150k): khách quay lại khu đã quét phải còn THẤY
             // lưới để biết chỗ nào đã phủ — nhà thường sẽ không bị "quên" nữa. Nếu test thấy
             // nóng/giật thì hạ số này.
-            // recordedCounts: lưới trắng = đã vào file. Đỏ giữ vai "chưa được ghi" (builder
-            // tắt vì gián đoạn, hoặc mô hình đầy). Vùng chưa có mesh thì lớp phủ tự tô đỏ mờ
+            // recordedCounts: lưới trắng = đã vào file. Xanh dương giữ vai "chưa được ghi" (builder
+            // tắt vì gián đoạn, hoặc mô hình đầy). Vùng chưa có mesh thì lớp phủ tự tô xanh dương mờ
             // (xem `MeshOverlayRenderer`).
             // 🔴 photoCoverage KHÔNG NỐI NỮA (chủ app chốt 06/08) — trước đó trắng còn đòi
             // "đã có ẢNH texture lưu" (item 2, 03/08). Điều kiện ảnh bị RÚT khỏi hiển thị vì
@@ -187,7 +186,7 @@ struct MeshScanFlowView: View {
                     // gác `showNaming`): từ lúc đang lưu là không còn đường quay lại quét tiếp,
                     // nên giải phóng rồi không phải dựng lại; còn ở màn đặt tên thì khách vẫn bấm
                     // "Quay lại" để quét thêm được. (Released here first, the view a moment later.)
-                    showMesh: showScanMesh && !isSaving,
+                    showMesh: !isSaving,
                     recordedCounts: { [weak controller] in controller?.recordedAnchorCounts ?? [:] }
                     // photoCoverage CỐ Ý không truyền (default nil) — đọc chú thích 🔴 ở trên.
                     // Reconnecting also needs a MeshScanController accessor for the recorder's
@@ -332,9 +331,9 @@ struct MeshScanFlowView: View {
         }
     }
 
-    // MARK: - Top bar (Cancel + timer + mesh toggle)
+    // MARK: - Top bar (Cancel + timer)
 
-    /// Cancel · timer · mesh toggle. The two side frames share the width equally, so the
+    /// Cancel · timer · empty slot. The two side frames share the width equally, so the
     /// timer sits in the middle of the screen (mockup).
     private var topBar: some View {
         HStack(spacing: 8) {
@@ -357,35 +356,9 @@ struct MeshScanFlowView: View {
                 ScanTimer(start: startedAt, torch: controller.torch)
             }
 
-            Button {
-                showScanMesh.toggle()
-            } label: {
-                meshToggleIcon
-            }
-            .accessibilityLabel(String(localized: "Toggle scan mesh"))
-            .accessibilityAddTraits(showScanMesh ? .isSelected : [])
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
         }
         .padding()
-    }
-
-    /// White disc = mesh shown (mockup), dark glass = hidden.
-    @ViewBuilder
-    private var meshToggleIcon: some View {
-        let icon = Image(systemName: "squareshape.split.3x3")
-            .font(.title3)
-            .padding(10)
-        if showScanMesh {
-            icon
-                .foregroundStyle(Color.black)
-                .background(Color.white.opacity(0.94), in: Circle())
-                // Faint ring: keeps the disc visible over a white ceiling or wall.
-                .overlay(Circle().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
-        } else {
-            icon
-                .foregroundStyle(Color.white)
-                .fogGlass(Circle())
-        }
     }
 
     // MARK: - Bottom (banner + legend + Stop & Save)
@@ -405,18 +378,18 @@ struct MeshScanFlowView: View {
     private var legendCard: some View {
         let hint = String(localized: "Walk slowly and point at every surface")
         let meshKey = String(localized: "White mesh = saved")
-        let redKey = String(localized: "Red = not scanned yet")
-        // MỘT nghĩa cho màu đỏ, đúng cho cả hai dạng: phủ đỏ (chưa có mesh) lẫn lưới đỏ
+        let unscannedKey = String(localized: "Blue = not scanned yet")
+        // MỘT nghĩa cho màu xanh dương, đúng cho cả hai dạng: phủ xanh (chưa có mesh) lẫn lưới xanh
         // (có mesh nhưng builder chưa ghi) đều là "chưa vào bản quét". Kèm ngoại lệ kính:
-        // LiDAR xuyên kính nên cửa sổ/cửa kính KHÔNG BAO GIỜ hết đỏ — không dặn trước là
-        // khách đứng quét mãi một tấm kính chờ hết đỏ, rồi mất tin luôn vào màu đỏ.
-        let note = String(localized: "Glass and windows always stay red — skip them. Stairs and multiple floors are fine.")
+        // LiDAR xuyên kính nên cửa sổ/cửa kính KHÔNG BAO GIỜ hết xanh — không dặn trước là
+        // khách đứng quét mãi một tấm kính chờ hết xanh, rồi mất tin luôn vào màu xanh.
+        let note = String(localized: "Glass and windows always stay blue — skip them. Stairs and multiple floors are fine.")
         return VStack(alignment: .leading, spacing: 0) {
             LegendLabel(text: hint, style: .subheadline, weight: .semibold)
             // One row as in the mockup when both keys fit; stacked otherwise (long languages, big text).
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { legendKeys(meshKey, redKey) }
-                VStack(alignment: .leading, spacing: 6) { legendKeys(meshKey, redKey) }
+                HStack(spacing: 16) { legendKeys(meshKey, unscannedKey) }
+                VStack(alignment: .leading, spacing: 6) { legendKeys(meshKey, unscannedKey) }
             }
             .padding(.top, 9)
             // White 75%, not `.secondary` (60%): stays ≥ 4.5:1 over a white wall.
@@ -430,18 +403,18 @@ struct MeshScanFlowView: View {
         .fogGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
         // One VoiceOver stop, like the old single caption (the labels are not elements).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([hint, meshKey, redKey, note].joined(separator: ", "))
+        .accessibilityLabel([hint, meshKey, unscannedKey, note].joined(separator: ", "))
     }
 
     @ViewBuilder
-    private func legendKeys(_ meshKey: String, _ redKey: String) -> some View {
+    private func legendKeys(_ meshKey: String, _ unscannedKey: String) -> some View {
         legendKey(meshKey) {
             MeshSwatch()
         }
-        legendKey(redKey) {
-            // Same red as the overlay (`UIColor.systemRed`).
+        legendKey(unscannedKey) {
+            // Same blue as the overlay (`UIColor.systemBlue`).
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(Color.red.opacity(0.85))
+                .fill(Color.blue.opacity(0.85))
                 .frame(width: 14, height: 14)
         }
     }

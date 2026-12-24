@@ -29,7 +29,7 @@ struct ARCameraViewRepresentable: UIViewRepresentable {
     var meshMaxVerts: Int = 150_000
     /// Bật/tắt lớp phủ lưới. Tắt = ẩn node + dừng nhịp cập nhật (không phải tháo view).
     var showMesh: Bool = false
-    /// Đưa vào từ mesh mode để lưới tô trung thực (trắng = đã ghi, đỏ = chưa); RoomPlan để nil.
+    /// Đưa vào từ mesh mode để lưới tô trung thực (trắng = đã ghi, xanh dương = chưa); RoomPlan để nil.
     var recordedCounts: (() -> [UUID: Int])? = nil
     /// Lưới coverage ảnh texture (item 2): trắng còn cần "chỗ này ĐÃ CÓ ẢNH LƯU".
     /// nil (RoomPlan/không recorder) = hành vi cũ nguyên vẹn.

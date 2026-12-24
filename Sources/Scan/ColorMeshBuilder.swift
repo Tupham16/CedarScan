@@ -381,7 +381,7 @@ final class ColorMeshBuilder {
                 // ARKit gộp anchor là mất vĩnh viễn một mảng ĐÃ QUÉT: bản cũ bị dọn ở trên,
                 // bản thay thế bị chặn ở đây. Giờ tổng không vượt trần nên chỗ ARKit giải
                 // phóng THƯỜNG đủ cho bản thay thế — vẫn có thể hụt nếu bản thay thế dày
-                // đặc hơn hẳn phần vừa nhả, khi đó banner + lưới đỏ báo cho người quét.)
+                // đặc hơn hẳn phần vừa nhả, khi đó banner + lưới xanh dương báo cho người quét.)
                 // Anchor bị chặn KHÔNG ghi chữ ký — tick sau tự thử lại, có chỗ là vào ngay;
                 // bản cũ (nếu có) giữ nguyên.
                 if count > oldCount && vertexTotal - oldCount + count > cap {
@@ -782,7 +782,7 @@ final class ColorMeshBuilder {
 
     /// Anchor nào ĐÃ nằm trong dữ liệu xuất, kèm SỐ ĐỈNH đã ghi — MeshOverlayView so với
     /// số đỉnh đang hiển thị để tô lưới trung thực (anchor phình to bị trần chặn có ID
-    /// trùng nhưng bản trong file NHỎ hơn bản trên màn → phải tô đỏ chứ không trắng).
+    /// trùng nhưng bản trong file NHỎ hơn bản trên màn → phải tô xanh dương chứ không trắng).
     /// Đọc trên main, cùng luồng với tick.
     var recordedAnchorCounts: [UUID: Int] {
         pieces.mapValues { $0.worldVertices.count }

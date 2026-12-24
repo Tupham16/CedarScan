@@ -8,9 +8,9 @@ import simd
 /// Ngôn ngữ màu (chủ app chốt 2026-07-28; TRẮNG đổi nghĩa 2026-08-03, item 2
 /// PLAN-PHU-DU-DO-DUNG): lưới TRẮNG = đã vào file **VÀ đã có ẢNH TEXTURE lưu** (bản giao
 /// chỗ này sẽ có ảnh); có mesh mà CHƯA CÓ ẢNH (lia nhanh, keyframe chưa đậu) → lưới + mặt
-/// nạ của anchor đó ẨN đi nên phủ đỏ hiện lại — trông như chưa quét, quay lại lia chậm là
-/// trắng (chủ app CHỌN không thêm màu thứ 3); lưới ĐỎ = có mesh nhưng CHƯA được ghi (mất
-/// dữ liệu builder — vai này GIỮ NGUYÊN, ✗ chiếm); vùng KHÔNG có mesh phủ ĐỎ MỜ
+/// nạ của anchor đó ẨN đi nên phủ xanh dương hiện lại — trông như chưa quét, quay lại lia chậm là
+/// trắng (chủ app CHỌN không thêm màu thứ 3); lưới XANH DƯƠNG = có mesh nhưng CHƯA được ghi (mất
+/// dữ liệu builder — vai này GIỮ NGUYÊN, ✗ chiếm); vùng KHÔNG có mesh phủ XANH DƯƠNG MỜ
 /// (`tintNode` + mặt nạ depth) = chưa quét tới.
 ///
 /// 🔴 06/08: VẾ "ĐÃ CÓ ẢNH" ĐÃ BỊ RÚT KHỎI HIỂN THỊ — `MeshScanFlowView` KHÔNG nối
@@ -41,11 +41,11 @@ final class MeshOverlayRenderer: NSObject {
     private weak var sceneView: ARSCNView?
     private weak var arSession: ARSession?
     private var displayLink: CADisplayLink?
-    /// Quad đỏ mờ "chưa quét", chắn ngang tầm nhìn ở `tintDistance`; mesh đã quét ghi depth
+    /// Quad xanh dương mờ "chưa quét", chắn ngang tầm nhìn ở `tintDistance`; mesh đã quét ghi depth
     /// (node mặt nạ) nên khoét thủng nó. Tư thế + kích thước cập nhật mỗi tick ở `updateTint`.
     ///
     /// 🔴 LÀ CON CỦA `rootNode`, **✗ ĐỪNG GẮN VÀO `sceneView.pointOfView`.** Chú thích ở đúng
-    /// chỗ này từng dạy điều ngược lại và đó chính là lỗi chủ app báo 2026-07-29: tấm phủ đỏ
+    /// chỗ này từng dạy điều ngược lại và đó chính là lỗi chủ app báo 2026-07-29: tấm phủ xanh dương
     /// BIẾN MẤT HẲN. SceneKit chỉ vẽ cây con của `scene.rootNode`, mà node camera của ARSCNView
     /// do view tự quản và không bảo đảm nằm trong cây đó — cha không được vẽ thì con cũng không.
     /// Lỗi này COMPILE SẠCH nên CI không bắt được, chỉ lộ khi cầm máy thật.
@@ -69,8 +69,9 @@ final class MeshOverlayRenderer: NSObject {
     private let buildQueue = DispatchQueue(label: "com.cedar247.meshoverlay", qos: .utility)
 
     /// Vật liệu wireframe dùng CHUNG cho mọi node (khỏi cấp phát mới mỗi lần dựng lưới).
-    /// TRẮNG (chủ app chốt 2026-07-28, trước là xanh lá): "trắng = đã quét", còn màu đỏ dồn
-    /// hết cho nghĩa "chưa có trong file" (lưới đỏ + lớp phủ đỏ vùng chưa quét).
+    /// TRẮNG (chủ app chốt 2026-07-28, trước là xanh lá): "trắng = đã quét", còn màu XANH DƯƠNG
+    /// (chủ app chốt 24/12/2026, trước là đỏ) dồn hết cho nghĩa "chưa có trong file"
+    /// (lưới xanh dương + lớp phủ xanh dương vùng chưa quét).
     ///
     /// `readsFromDepthBuffer = false` BẮT BUỘC từ khi có `depthMaskMaterial`: mặt fill ghi depth
     /// nằm TRÙNG mặt phẳng với chính các vạch lưới của nó — để lưới đọc depth là z-fighting nhấp
@@ -89,14 +90,14 @@ final class MeshOverlayRenderer: NSObject {
     }()
 
     /// Vật liệu cho vùng CHƯA VÀO dữ liệu xuất (builder tạm tắt vì gián đoạn/mất định vị,
-    /// hoặc mô hình đầy). ĐỎ = "chỗ này chưa được ghi — quét lại sau khi hồi phục".
+    /// hoặc mô hình đầy). XANH DƯƠNG = "chỗ này chưa được ghi — quét lại sau khi hồi phục".
     /// Trước đây overlay tô một màu tuốt nên người quét tưởng "có lưới = đã có trong file" và
     /// mất trắng các khu quét trong lúc builder tắt mà không hề hay biết.
     private static let unrecordedMaterial: SCNMaterial = {
         let m = SCNMaterial()
         m.fillMode = .lines
-        m.diffuse.contents = UIColor.systemRed
-        m.emission.contents = UIColor.systemRed
+        m.diffuse.contents = UIColor.systemBlue
+        m.emission.contents = UIColor.systemBlue
         m.lightingModel = .constant
         m.isDoubleSided = true
         m.writesToDepthBuffer = false
@@ -105,9 +106,9 @@ final class MeshOverlayRenderer: NSObject {
     }()
 
     /// Vật liệu "mặt nạ depth": vẽ CHÍNH các tam giác mesh nhưng KHÔNG ra màu
-    /// (`colorBufferWriteMask = []`), chỉ ghi depth. Mục đích duy nhất: khoét lỗ lớp phủ đỏ
-    /// `unscannedTint` — quad đỏ đọc depth, chỗ nào mesh đã ghi depth (gần hơn quad) thì đỏ
-    /// bị loại, chỗ chưa có mesh thì đỏ hiện = "chưa quét tới". Render TRƯỚC mọi thứ
+    /// (`colorBufferWriteMask = []`), chỉ ghi depth. Mục đích duy nhất: khoét lỗ lớp phủ xanh dương
+    /// `unscannedTint` — quad xanh dương đọc depth, chỗ nào mesh đã ghi depth (gần hơn quad) thì xanh dương
+    /// bị loại, chỗ chưa có mesh thì xanh dương hiện = "chưa quét tới". Render TRƯỚC mọi thứ
     /// (renderingOrder xem `maskRenderingOrder`).
     private static let depthMaskMaterial: SCNMaterial = {
         let m = SCNMaterial()
@@ -119,19 +120,19 @@ final class MeshOverlayRenderer: NSObject {
         return m
     }()
 
-    /// Thứ tự render: mặt nạ depth trước (âm) → lưới (0, pass opaque) → quad đỏ (pass
+    /// Thứ tự render: mặt nạ depth trước (âm) → lưới (0, pass opaque) → quad xanh dương (pass
     /// transparent, sau opaque). Quad thuộc pass transparent sẵn vì màu có alpha, nhưng vẫn
     /// đặt số dương cho rõ ý.
     private static let maskRenderingOrder = -10
     private static let tintRenderingOrder = 10
-    /// Độ mờ lớp phủ đỏ. Chủ app chỉnh dần trên máy thật, mỗi lần đều thấy còn nhạt:
+    /// Độ mờ lớp phủ xanh dương. Chủ app chỉnh dần trên máy thật, mỗi lần đều thấy còn nhạt:
     /// 0.22 → 0.40 → 0.50 → **0.80** (2026-07-29).
     /// ⚠ Ở 0.80 thì hình camera dưới vùng CHƯA QUÉT chỉ còn ~20% — cố ý, để vùng chưa quét đập
     /// vào mắt. Đổi lại người quét khó nhìn chi tiết trong vùng đó để nhắm máy; nếu thấy khó
     /// lia thì hạ lại, đây là hằng số một dòng và không ràng buộc gì khác.
     private static let tintAlpha: CGFloat = 0.80
     /// Quad đặt cách camera 40m: phải XA HƠN mọi mesh đang nhìn thấy (mesh xa hơn quad thì
-    /// nằm sau nó, không khoét được → vùng ĐÃ quét bị phủ đỏ oan), nhưng phải GẦN HƠN mặt
+    /// nằm sau nó, không khoét được → vùng ĐÃ quét bị phủ xanh dương oan), nhưng phải GẦN HƠN mặt
     /// phẳng xa của camera (quá thì bị cắt sạch và tấm phủ biến mất hoàn toàn).
     ///
     /// 🔴 CHÚ THÍCH CŨ Ở ĐÂY TỪNG NÓI "trong zFar 50 của `updateCamera`" — SAI TỪ KHI GỘP VIEW:
@@ -146,14 +147,14 @@ final class MeshOverlayRenderer: NSObject {
     /// (atan(1,05·tan14,92°) − 14,92°) — hai đại lượng khác nhau, chú thích đời trước lẫn lộn.
     /// Từ khi gộp view, tấm phủ không còn là con của node camera nên tư thế của nó do tick
     /// 30Hz của lớp phủ đặt, trễ 0–33ms so với khung ARSCNView đang vẽ; lia 60°/s là lệch tới
-    /// 2°. Dư 0,7° → HỞ MỘT DẢI KHÔNG-ĐỎ ở mép màn phía đang lia tới, nhìn như "viền đã quét"
+    /// 2°. Dư 0,7° → HỞ MỘT DẢI KHÔNG-XANH DƯƠNG ở mép màn phía đang lia tới, nhìn như "viền đã quét"
     /// giả và như rung mép. 1.3 cho ~4,2° dư, tức chịu được ~70ms trễ ở 60°/s.
     /// Gần như miễn phí: phần thừa nằm ngoài khung nhìn nên bị cắt trước khi tô pixel.
     private static let tintOversize: Float = 1.3
 
     /// 🔴 MẶT NẠ DEPTH CÓ SỔ RIÊNG, KHÔNG ĐI THEO TRẦN HIỂN THỊ. Review đối kháng 2026-07-29
     /// (5 lens độc lập cùng bắt): nếu mask là con của node hiển thị thì evictFarther/trimOverCap
-    /// (trần `maxVerts` 600k) gỡ mask theo → vùng ĐÃ quét, ĐÃ vào file bị phủ đỏ "chưa quét tới"
+    /// (trần `maxVerts` 600k) gỡ mask theo → vùng ĐÃ quét, ĐÃ vào file bị phủ xanh dương "chưa quét tới"
     /// — nhà 2 tầng thật ~0.5–1.5M đỉnh nên đây là ca THƯỜNG GẶP, và tín hiệu sai chủ động còn
     /// tệ hơn không có tín hiệu. Vì vậy: node lưới (đắt — rasterize vạch) giữ trần 600k như cũ,
     /// còn mask (rẻ — chỉ ghi depth, không màu) sống theo anchor với ngân sách riêng bên dưới.
@@ -165,21 +166,21 @@ final class MeshOverlayRenderer: NSObject {
     private var maskVerts = 0
     /// Ngân sách mask = trần XUẤT của mesh mode (`MeshQuality.deviceVertexCap`, 3–5M theo RAM máy
     /// từ 03/11). Vượt nó là mô hình cũng đầy → banner "Mô hình đã đầy — Dừng & Lưu" đã hiện; lớp
-    /// phủ đỏ tắt hẳn (`disableMasking`) thay vì bắt đầu nói dối vì thiếu mask.
+    /// phủ xanh dương tắt hẳn (`disableMasking`) thay vì bắt đầu nói dối vì thiếu mask.
     private static let maskMaxVerts = MeshQuality.deviceVertexCap
     private var maskingDisabled = false
     /// Trạng thái bật/tắt do SwiftUI quyết (xem `setVisible`).
     private var visible = false
-    /// Đã có thứ khoét được tấm phủ đỏ. Một chiều trong mỗi vòng đời (chỉ `releaseAll` hạ
+    /// Đã có thứ khoét được tấm phủ xanh dương. Một chiều trong mỗi vòng đời (chỉ `releaseAll` hạ
     /// xuống): mask bị gỡ hết về sau nghĩa là quanh đây thật sự không có gì đã quét, lúc đó phủ
-    /// đỏ là ĐÚNG. Xem `refreshTintVisibility` và `openCarveGate`.
+    /// xanh dương là ĐÚNG. Xem `refreshTintVisibility` và `openCarveGate`.
     private var hasCarvingMask = false
     /// Tập anchor của ĐỢT DỰNG LẠI sau `releaseAll` mà bản dựng chưa về.
     ///
     /// 🔴 VÌ SAO PHẢI ĐẾM CẢ ĐỢT chứ không mở cổng ở mask ĐẦU TIÊN: `releaseAll` xoá sạch nên
     /// khi bật lưới lại, CẢ N anchor cùng được xếp lên `buildQueue` (serial, .utility) trong
     /// đúng một nhịp. Mở cổng ở completion thứ nhất là tấm phủ hiện khi mới có 1/N mask —
-    /// nguyên căn nhà VỪA QUÉT XONG bị tô đỏ "chưa quét tới" cho tới khi hàng rút hết.
+    /// nguyên căn nhà VỪA QUÉT XONG bị tô xanh dương "chưa quét tới" cho tới khi hàng rút hết.
     /// ⚠ ✗ GÁC BẰNG `inFlight.isEmpty`: lúc quét bình thường ARKit cập nhật anchor liên tục nên
     /// `inFlight` gần như luôn khác rỗng → tấm phủ nhấp nháy cả buổi.
     /// Dùng TẬP ID (không phải bộ đếm) để bản dựng của đợt SAU không trừ nhầm vào đợt này.
@@ -189,29 +190,29 @@ final class MeshOverlayRenderer: NSObject {
     /// nối thêm vào đợt và cổng không bao giờ mở.
     ///
     /// 🔴 KHỞI TẠO `true`, ĐỪNG ĐỔI VỀ `false`. Đợt dựng đầu tiên KHÔNG PHẢI lúc nào cũng là
-    /// "màn quét sạch chưa có gì": `showScanMesh` là @AppStorage nên khách tắt lưới một lần là
-    /// các phiên sau vào màn quét với lưới đang TẮT, quét cả chục phút (ARKit vẫn dựng anchor
-    /// bình thường), rồi mới bật lưới lên để soi độ phủ. Lúc đó `releaseAll` chưa từng chạy, và
+    /// "màn quét sạch chưa có gì": tới 2.81 có nút tắt lưới (nay đã bỏ, lưới luôn hiện), khách tắt
+    /// rồi quét cả chục phút (ARKit vẫn dựng anchor bình thường), rồi mới bật lưới lên để soi
+    /// độ phủ. Lúc đó `releaseAll` chưa từng chạy, và
     /// nếu cờ này là `false` thì cổng mở ngay ở mask ĐẦU TIÊN → nguyên căn nhà vừa quét bị tô
-    /// đỏ "chưa quét tới" cho tới khi hàng dựng rút hết. Khởi tạo `true` thì lượt đầu luôn được
+    /// xanh dương "chưa quét tới" cho tới khi hàng dựng rút hết. Khởi tạo `true` thì lượt đầu luôn được
     /// tính thành một đợt: không anchor nào → mở cổng ngay (đúng ca màn quét sạch); có anchor →
     /// chờ đợt rút hết (đúng ca vừa tả).
     private var countingRebuild = true
     /// Mask của anchor vừa CHẾT (ARKit gộp/tách) được giữ thêm một nhịp ân hạn rồi mới gỡ.
     /// Cùng lớp lỗi chớp-tín-hiệu với `anchorFirstSeen` của lưới: bản anchor THAY THẾ chỉ có
     /// depth SAU build nền (0.1–1.5s khi queue dồn) — gỡ mask cũ tức thì là vùng ĐÃ LƯU chớp
-    /// đỏ mỗi cú loop closure, đúng lúc người quét cần tin màu đỏ nhất. Review vòng 2 bắt.
+    /// xanh dương mỗi cú loop closure, đúng lúc người quét cần tin màu xanh dương nhất. Review vòng 2 bắt.
     private var dyingMasks: [(node: SCNNode, deadline: TimeInterval)] = []
     private static let maskLingerSec: TimeInterval = 1.5
 
     /// Nguồn sự thật "anchor nào ĐÃ vào dữ liệu xuất" + SỐ ĐỈNH đã ghi (từ
     /// ColorMeshBuilder.pieces). So số đỉnh chứ không chỉ ID: anchor phình to mà bị trần
-    /// chặn có ID trùng nhưng bản trong file NHỎ hơn bản hiển thị → vẫn phải tô đỏ.
-    /// nil (luồng RoomPlan cũ không dùng cơ chế này) → mọi lưới trắng, không tô đỏ "chưa ghi".
+    /// chặn có ID trùng nhưng bản trong file NHỎ hơn bản hiển thị → vẫn phải tô xanh dương.
+    /// nil (luồng RoomPlan cũ không dùng cơ chế này) → mọi lưới trắng, không tô xanh dương "chưa ghi".
     var recordedCounts: (() -> [UUID: Int])?
     /// Item 2 PLAN-PHU-DU-DO-DUNG (chủ app chốt 03/08): TRẮNG còn cần "≥75% mẫu đỉnh nằm
     /// trong voxel ĐÃ CÓ ẢNH LƯU" (TextureCoverageGrid của TextureShotRecorder). Chưa đạt
-    /// → GIẤU lưới + mặt nạ anchor đó (phủ đỏ hiện = "chưa xong chỗ này"). nil = luồng
+    /// → GIẤU lưới + mặt nạ anchor đó (phủ xanh dương hiện = "chưa xong chỗ này"). nil = luồng
     /// không có recorder → hành vi cũ nguyên vẹn.
     var photoCoverage: (() -> TextureCoverageGrid?)?
     /// Voxel-key MẪU THEO WORLD của từng anchor — lấy ~32 đỉnh lúc DỰNG geometry ở luồng
@@ -223,11 +224,11 @@ final class MeshOverlayRenderer: NSObject {
     /// (không nhấp nháy), và mỗi nhịp chỉ còn phải đo anchor CHƯA phủ.
     private var coveredAnchors: Set<UUID> = []
     /// X% mẫu đỉnh phải nằm trong voxel có ảnh. 0.75 theo plan (dải 70–85) — chỉnh bằng
-    /// mắt trên máy thật nếu chớp trắng↔đỏ ở mép vùng đang quét.
+    /// mắt trên máy thật nếu chớp trắng↔xanh dương ở mép vùng đang quét.
     private static let coverageMinFraction: Float = 0.75
     /// Thời điểm anchor xuất hiện lần đầu — anchor mới được "ân hạn" 1.5s trước khi bị tô
-    /// đỏ (builder tick 2–5Hz cần chút thời gian gom; không có ân hạn thì lưới mới nào
-    /// cũng chớp đỏ rồi mới trắng, nhìn như lỗi).
+    /// xanh dương (builder tick 2–5Hz cần chút thời gian gom; không có ân hạn thì lưới mới nào
+    /// cũng chớp xanh dương rồi mới trắng, nhìn như lỗi).
     private var anchorFirstSeen: [UUID: TimeInterval] = [:]
     /// Timestamp frame gần nhất — cho materialFor dùng được cả ngoài updateMeshes
     /// (closure gán geometry ở main.async không còn frame trong scope).
@@ -238,12 +239,12 @@ final class MeshOverlayRenderer: NSObject {
         self.maxVerts = maxVerts
         super.init()
 
-        // Lớp phủ đỏ "chưa quét". Vật liệu dựng tại chỗ (không static như các vật liệu kia)
+        // Lớp phủ xanh dương "chưa quét". Vật liệu dựng tại chỗ (không static như các vật liệu kia)
         // vì nó thuộc về đúng MỘT node sống cùng đối tượng này. Đọc depth (mặc định) là cốt
         // lõi của cơ chế khoét; không ghi depth để khỏi tự che chính mình ở khung sau.
         let tintPlane = SCNPlane(width: 1, height: 1)
         let tintMaterial = SCNMaterial()
-        tintMaterial.diffuse.contents = UIColor.systemRed.withAlphaComponent(Self.tintAlpha)
+        tintMaterial.diffuse.contents = UIColor.systemBlue.withAlphaComponent(Self.tintAlpha)
         tintMaterial.lightingModel = .constant
         tintMaterial.writesToDepthBuffer = false
         tintPlane.materials = [tintMaterial]
@@ -276,10 +277,10 @@ final class MeshOverlayRenderer: NSObject {
     /// Nên nó phải IDEMPOTENT và tuyệt đối không được ghi đè trạng thái do nơi khác quyết định.
     ///
     /// 🔴 ✗ GÁN THẲNG `tintNode.isHidden = !visible` Ở ĐÂY — ĐÓ LÀ LỖI CHẶN ĐÃ XẢY RA.
-    /// Việc hiện tấm phủ đỏ do BA điều kiện quyết định, không phải một; đi qua
+    /// Việc hiện tấm phủ xanh dương do BA điều kiện quyết định, không phải một; đi qua
     /// `refreshTintVisibility()` là chỗ DUY NHẤT biết đủ cả ba. Gán thẳng ở đây thì chỉ cần
     /// một lần re-render sau khi `disableMasking()` chạy là tấm phủ sống lại mà không còn gì
-    /// khoét nó → người quét nhìn cả thế giới qua tấm đỏ 40% cho tới hết buổi, tắt/bật lưới
+    /// khoét nó → người quét nhìn cả thế giới qua tấm xanh dương 40% cho tới hết buổi, tắt/bật lưới
     /// cũng không cứu được. (Đời trước không lộ vì tắt lưới là tháo hẳn view.)
     ///
     /// Tắt thì DỪNG display link + GIẢI PHÓNG hình học, đúng bằng hành vi cũ — xem `releaseAll`.
@@ -295,9 +296,9 @@ final class MeshOverlayRenderer: NSObject {
         }
     }
 
-    /// 🔴 BẤT BIẾN DUY NHẤT QUYẾT ĐỊNH TẤM PHỦ ĐỎ CÓ ĐƯỢC HIỆN KHÔNG.
+    /// 🔴 BẤT BIẾN DUY NHẤT QUYẾT ĐỊNH TẤM PHỦ XANH DƯƠNG CÓ ĐƯỢC HIỆN KHÔNG.
     /// Tấm phủ chỉ có nghĩa khi CÓ THỨ KHOÉT NÓ. Nếu hiện lúc chưa mask nào mang hình học thì
-    /// nó tô đỏ 40% TOÀN màn hình và bảo người quét rằng cả căn nhà chưa được quét — đúng loại
+    /// nó tô xanh dương 40% TOÀN màn hình và bảo người quét rằng cả căn nhà chưa được quét — đúng loại
     /// "tín hiệu sai chủ động" mà file này coi là tệ hơn không có tín hiệu.
     /// Ba ca phải cùng chặn, và trước đây mỗi ca được xử lý một kiểu nên hở:
     ///  • lưới đang tắt (`visible`),
@@ -310,7 +311,7 @@ final class MeshOverlayRenderer: NSObject {
         tintNode.isHidden = !visible || maskingDisabled || !hasCarvingMask
     }
 
-    /// Mở cổng tấm phủ đỏ (một chiều tới lần `releaseAll` kế tiếp).
+    /// Mở cổng tấm phủ xanh dương (một chiều tới lần `releaseAll` kế tiếp).
     private func openCarveGate() {
         guard !hasCarvingMask else { return }
         hasCarvingMask = true
@@ -332,7 +333,7 @@ final class MeshOverlayRenderer: NSObject {
     /// Bản dựng đang bay ở luồng nền không hồi sinh được: completion có `guard anchorSigs[id] != nil`.
     private func releaseAll() {
         // 🔴 GỠ ĐÚNG NODE ĐANG THEO SỔ, ✗ `rootNode.childNodes.forEach` — `tintNode` cũng là
-        // con của `rootNode`, quét sạch con là mất luôn tấm phủ đỏ và không có đường dựng lại.
+        // con của `rootNode`, quét sạch con là mất luôn tấm phủ xanh dương và không có đường dựng lại.
         for node in anchorNodes.values { node.removeFromParentNode() }
         for node in maskNodes.values { node.removeFromParentNode() }
         for entry in dyingMasks { entry.node.removeFromParentNode() }
@@ -357,7 +358,7 @@ final class MeshOverlayRenderer: NSObject {
         lastMeshUpdate = 0
         // Đếm lại từ 0 nên ngân sách mask cũng bắt đầu lại — giống hệt việc dựng một view mới
         // ở đời trước. Không mở lại cờ này thì bật lưới lên chỉ có lưới trắng, vĩnh viễn không
-        // còn tấm phủ đỏ dù mô hình đã rỗng.
+        // còn tấm phủ xanh dương dù mô hình đã rỗng.
         maskingDisabled = false
         refreshTintVisibility()
     }
@@ -412,7 +413,7 @@ final class MeshOverlayRenderer: NSObject {
         }
     }
 
-    // MARK: - Lớp phủ đỏ bám theo camera của ARSCNView
+    // MARK: - Lớp phủ xanh dương bám theo camera của ARSCNView
 
     /// 🔴 KHÔNG CÒN HÀM `updateCamera`. Đó là điểm mấu chốt của đợt gộp view: trước đây lớp
     /// phủ tự lái một camera SceneKit riêng bằng `frame.camera.viewMatrix` của khung MỚI NHẤT,
@@ -421,7 +422,7 @@ final class MeshOverlayRenderer: NSObject {
     /// chính ARSCNView nên dùng chung `pointOfView` với ảnh nền: sai số đăng ký bằng 0 theo
     /// định nghĩa, không còn gì để lệch. ✗ ĐỪNG dựng lại camera riêng ở đây.
     ///
-    /// Việc duy nhất còn lại là ĐẶT tấm phủ đỏ chắn ngang tầm nhìn và nới cho kín khung.
+    /// Việc duy nhất còn lại là ĐẶT tấm phủ xanh dương chắn ngang tầm nhìn và nới cho kín khung.
     ///
     /// 🔴 TẤM PHỦ LÀ CON CỦA `rootNode`, **KHÔNG** PHẢI CON CỦA `sceneView.pointOfView`.
     /// Đời đầu của bản gộp view gắn nó vào `pointOfView` cho "khỏi phải tự tính tư thế" — và
@@ -592,7 +593,7 @@ final class MeshOverlayRenderer: NSObject {
                     // 🔴 TRỪ SỔ ĐỢT DỰNG LẠI VÔ ĐIỀU KIỆN, TRƯỚC MỌI `guard`. Bản dựng hỏng
                     // (`makeGeometries` trả nil khi lưới rỗng/chỉ số rác) hay anchor đã chết
                     // thì nó KHÔNG BAO GIỜ khoét được gì nữa — để id nằm lại trong sổ là cổng
-                    // tấm phủ đỏ KẸT ĐÓNG tới hết phiên và người quét mất hẳn tín hiệu "chưa
+                    // tấm phủ xanh dương KẸT ĐÓNG tới hết phiên và người quét mất hẳn tín hiệu "chưa
                     // quét", im lặng, không báo gì. Đặt sau `guard` là đúng cái bẫy đó.
                     if self.rebuildBatch.remove(id) != nil,
                        self.rebuildBatch.isEmpty, !self.countingRebuild {
@@ -615,8 +616,8 @@ final class MeshOverlayRenderer: NSObject {
                     self.coveredAnchors.remove(id)
                     if let node = self.anchorNodes[id] {
                         // Chọn vật liệu NGAY khi gán geometry mới — không đợi retint 0.5s.
-                        // (makeGeometries gán trắng mặc định; anchor ĐỎ đang được ARKit cập
-                        // nhật liên tục sẽ chớp trắng↔đỏ ~2Hz nếu chỉ dựa vào retint —
+                        // (makeGeometries gán trắng mặc định; anchor XANH DƯƠNG đang được ARKit cập
+                        // nhật liên tục sẽ chớp trắng↔xanh dương ~2Hz nếu chỉ dựa vào retint —
                         // đúng lúc người quét cần tín hiệu "chưa ghi" tin cậy nhất.)
                         if let recorded = self.recordedCounts?() {
                             built.wire.materials = [self.materialFor(id, recorded: recorded)]
@@ -636,7 +637,7 @@ final class MeshOverlayRenderer: NSObject {
         }
         // ĐÓNG SỔ đợt dựng lại ngay cuối lượt ĐẦU sau `releaseAll`: từ lượt sau, anchor mới
         // sinh trong lúc quét không được nối thêm vào đợt (không thì cổng không bao giờ mở).
-        // Lượt đầu không xếp được bản dựng nào (chưa có anchor) → mở cổng luôn: lúc đó phủ đỏ
+        // Lượt đầu không xếp được bản dựng nào (chưa có anchor) → mở cổng luôn: lúc đó phủ xanh dương
         // khắp nơi là ĐÚNG SỰ THẬT.
         if countingRebuild {
             countingRebuild = false
@@ -645,13 +646,13 @@ final class MeshOverlayRenderer: NSObject {
         // (Việc dọn anchor vắng mặt đã chạy ở ĐẦU hàm — trước mọi phép cộng sổ, xem chú ở đó.)
         // Anchor cũ phình to có thể đẩy tổng vượt trần → tỉa vùng XA camera nhất
         trimOverCap()
-        // Tô lưới theo trạng thái GHI THẬT (trắng = đã vào file, đỏ = chưa)
+        // Tô lưới theo trạng thái GHI THẬT (trắng = đã vào file, xanh dương = chưa)
         retintForRecording()
     }
 
     /// Vật liệu đúng cho anchor theo dữ liệu xuất thật. "Đã ghi" = bản trong file đạt
     /// ≥85% số đỉnh đang hiển thị (dung sai hấp thụ độ trễ builder 2–5Hz với update nhỏ;
-    /// anchor phình to bị trần chặn sẽ tụt dưới ngưỡng → đỏ dù ID có trong file).
+    /// anchor phình to bị trần chặn sẽ tụt dưới ngưỡng → xanh dương dù ID có trong file).
     private func materialFor(_ id: UUID, recorded: [UUID: Int]) -> SCNMaterial {
         if lastFrameTimestamp - (anchorFirstSeen[id] ?? lastFrameTimestamp) < 1.5 {
             return Self.wireframeMaterial // ân hạn anchor mới
@@ -663,13 +664,13 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// Tô lại lưới theo dữ liệu xuất thật: anchor chưa vào bộ tích lũy sau thời gian ân hạn
-    /// → ĐỎ. So sánh identity vật liệu nên vòng lặp gần như miễn phí khi không đổi trạng thái.
+    /// → XANH DƯƠNG. So sánh identity vật liệu nên vòng lặp gần như miễn phí khi không đổi trạng thái.
     ///
     /// Item 2 (03/08): thêm lượt GIẤU/HIỆN theo ảnh chụp. Anchor "sẽ trắng" (đã ghi hoặc
-    /// đang ân hạn) mà CHƯA đủ ảnh → ẩn cả node lưới LẪN mask depth: phủ đỏ hiện lại =
-    /// "chưa xong chỗ này" (chủ app chọn không thêm màu). Anchor ĐỎ không bao giờ bị giấu —
+    /// đang ân hạn) mà CHƯA đủ ảnh → ẩn cả node lưới LẪN mask depth: phủ xanh dương hiện lại =
+    /// "chưa xong chỗ này" (chủ app chọn không thêm màu). Anchor XANH DƯƠNG không bao giờ bị giấu —
     /// vai mất-dữ-liệu phải luôn nhìn thấy. Đi theo SỔ MASK (superset: anchor bị evict
-    /// wire vẫn còn mask đang khoét phủ đỏ — mask trắng oan là vùng thiếu ảnh trông như
+    /// wire vẫn còn mask đang khoét phủ xanh dương — mask trắng oan là vùng thiếu ảnh trông như
     /// xong). Khi `maskingDisabled` (mô hình đầy, tint đã tắt hẳn) coverage NGỪNG áp:
     /// giấu lưới lúc không còn tấm phủ chỉ làm mất nốt tín hiệu — `disableMasking` đã
     /// hiện lại mọi node.
@@ -692,7 +693,7 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// "Đã đủ ảnh" cho một anchor — memo một chiều + ân hạn dùng CHUNG mốc `anchorFirstSeen`
-    /// với vai đỏ (anchor mới có 1.5s để ảnh kịp lưu, không thì mọi lưới mới đều chớp
+    /// với vai xanh dương (anchor mới có 1.5s để ảnh kịp lưu, không thì mọi lưới mới đều chớp
     /// ẩn→hiện). Chưa có key mẫu (bản dựng đầu còn bay) = coi như đủ — thà trắng sớm 0.5–1.5s
     /// còn hơn chớp; key về là nhịp sau đo thật.
     private func coveredForPhotos(_ id: UUID, grid: TextureCoverageGrid) -> Bool {
@@ -712,7 +713,7 @@ final class MeshOverlayRenderer: NSObject {
     /// Nhả PHẦN LƯỚI của các vùng XA camera hơn `dist` (xa nhất trước) cho tới khi đủ chỗ cho
     /// `needed` đỉnh. Trả về false nếu nhả hết vẫn không đủ (vùng mới xa hơn mọi vùng đang giữ
     /// → bỏ qua, nhờ vậy vùng vừa bị nhả không bị nhận lại ngay — không giật qua lại).
-    /// 🔴 CHỈ nhả wire (`evictWire`), KHÔNG đụng mask — nhả mask là lớp phủ đỏ nói dối
+    /// 🔴 CHỈ nhả wire (`evictWire`), KHÔNG đụng mask — nhả mask là lớp phủ xanh dương nói dối
     /// "chưa quét tới" trên vùng đã vào file (finding review 2026-07-29, 5 lens cùng bắt).
     private func evictFarther(than dist: Float, toFit needed: Int) -> Bool {
         let farther = anchorDists
@@ -741,7 +742,7 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// Nhả riêng PHẦN LƯỚI HIỂN THỊ của một anchor (trần GPU). Mask + sig + cache geometry
-    /// giữ nguyên: anchor vẫn khoét lớp phủ đỏ, và khi được nhận lại thì gán từ cache.
+    /// giữ nguyên: anchor vẫn khoét lớp phủ xanh dương, và khi được nhận lại thì gán từ cache.
     /// KHÔNG đụng `inFlight` — bản dựng đang chạy cứ chạy, completion tự xử lý node nil.
     private func evictWire(_ id: UUID) {
         guard let node = anchorNodes.removeValue(forKey: id) else { return }
@@ -777,7 +778,7 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// Gỡ các mask đã hết ân hạn. Gọi mỗi nhịp updateMeshes (0.5s) — độ trễ tối đa
-    /// 1.5+0.5s vẫn nhỏ so với việc chớp đỏ trên vùng đã lưu.
+    /// 1.5+0.5s vẫn nhỏ so với việc chớp xanh dương trên vùng đã lưu.
     private func purgeDyingMasks(now: TimeInterval) {
         guard !dyingMasks.isEmpty else { return }
         var kept: [(node: SCNNode, deadline: TimeInterval)] = []
@@ -792,7 +793,7 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// Ngân sách mask cạn (mô hình vượt trần xuất — banner "Mô hình đã đầy" của
-    /// MeshScanFlowView cũng đã hiện từ trước đó): tắt HẲN lớp phủ đỏ cho hết phiên,
+    /// MeshScanFlowView cũng đã hiện từ trước đó): tắt HẲN lớp phủ xanh dương cho hết phiên,
     /// thay vì tiếp tục hiện một tín hiệu bắt đầu nói dối vì thiếu mask. Một chiều.
     private func disableMasking() {
         maskingDisabled = true
@@ -814,7 +815,7 @@ final class MeshOverlayRenderer: NSObject {
     }
 
     /// Dựng CẶP geometry từ dữ liệu ĐÃ copy (chạy ở luồng nền — không đụng buffer của ARKit
-    /// nữa): `wire` là lưới nhìn thấy, `mask` là bản fill chỉ-ghi-depth để khoét lớp phủ đỏ.
+    /// nữa): `wire` là lưới nhìn thấy, `mask` là bản fill chỉ-ghi-depth để khoét lớp phủ xanh dương.
     /// Hai geometry DÙNG CHUNG source/element (bất biến, SceneKit cho phép chia sẻ) nên bản
     /// thứ hai gần như miễn phí về bộ nhớ.
     /// `coverageKeys` (item 2): ~32 đỉnh mẫu rải đều → world qua `transform` → voxel-key,

@@ -25,7 +25,7 @@ import ARKit
 /// `currentFrame` like ScanQualityMonitor. The TEXT is fixed to the screen, only the soft,
 /// time-smoothed mask follows the scene, so a frame of lag vs the ARSCNView image is invisible —
 /// unlike the mesh (§RUNG LƯỚI), nothing crisp is registered to the camera image here.
-/// ✗ move it into the SceneKit scene: a quad posed per tick jitters (the red tint's oversize trick
+/// ✗ move it into the SceneKit scene: a quad posed per tick jitters (the blue tint's oversize trick
 /// does not work for text).
 struct TooCloseSheetView: UIViewRepresentable {
     let arSession: ARSession

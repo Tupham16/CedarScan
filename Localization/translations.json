@@ -2833,18 +2833,6 @@
    }
   },
   {
-   "key": "Toggle scan mesh",
-   "translations": {
-    "vi": "Bật/tắt lưới quét",
-    "fr": "Afficher/masquer le maillage",
-    "de": "Scan-Mesh ein-/ausblenden",
-    "cs": "Zobrazit/skrýt síť skenu",
-    "sk": "Zapnúť/vypnúť sieť skenu",
-    "es": "Mostrar u ocultar la malla del escaneo",
-    "nl": "Scanmesh aan/uit"
-   }
-  },
-  {
    "key": "Walk slowly and point at every surface",
    "translations": {
     "vi": "Đi chậm, hướng camera vào mọi bề mặt",
@@ -2869,27 +2857,27 @@
    }
   },
   {
-   "key": "Red = not scanned yet",
+   "key": "Blue = not scanned yet",
    "translations": {
-    "vi": "Màu đỏ = chưa quét",
-    "fr": "Rouge = pas encore numérisé",
-    "de": "Rot = noch nicht gescannt",
-    "cs": "Červená = zatím nenaskenováno",
-    "sk": "Červená = zatiaľ nenaskenované",
-    "es": "Rojo = aún sin escanear",
-    "nl": "Rood = nog niet gescand"
+    "vi": "Xanh dương = chưa quét",
+    "fr": "Bleu = pas encore numérisé",
+    "de": "Blau = noch nicht gescannt",
+    "cs": "Modrá = zatím nenaskenováno",
+    "sk": "Modrá = zatiaľ nenaskenované",
+    "es": "Azul = aún sin escanear",
+    "nl": "Blauw = nog niet gescand"
    }
   },
   {
-   "key": "Glass and windows always stay red — skip them. Stairs and multiple floors are fine.",
+   "key": "Glass and windows always stay blue — skip them. Stairs and multiple floors are fine.",
    "translations": {
-    "vi": "Kính/cửa sổ luôn đỏ — bỏ qua. Cầu thang/nhiều tầng thoải mái.",
-    "fr": "Le verre et les fenêtres restent toujours rouges — ignorez-les. Escaliers et étages multiples, aucun problème.",
-    "de": "Glas und Fenster bleiben immer rot — einfach überspringen. Treppen und mehrere Etagen sind kein Problem.",
-    "cs": "Sklo a okna zůstávají vždy červená — přeskočte je. Schody i více podlaží jsou v pořádku.",
-    "sk": "Sklo a okná zostávajú vždy červené — preskočte ich. Schody aj viaceré podlažia sú v poriadku.",
-    "es": "El vidrio y las ventanas siempre quedan en rojo — ignóralos. Las escaleras y varias plantas no son problema.",
-    "nl": "Glas en ramen blijven altijd rood — sla die over. Trappen en meerdere verdiepingen zijn prima."
+    "vi": "Kính/cửa sổ luôn xanh dương — bỏ qua. Cầu thang/nhiều tầng thoải mái.",
+    "fr": "Le verre et les fenêtres restent toujours bleus — ignorez-les. Escaliers et étages multiples, aucun problème.",
+    "de": "Glas und Fenster bleiben immer blau — einfach überspringen. Treppen und mehrere Etagen sind kein Problem.",
+    "cs": "Sklo a okna zůstávají vždy modrá — přeskočte je. Schody i více podlaží jsou v pořádku.",
+    "sk": "Sklo a okná zostávajú vždy modré — preskočte ich. Schody aj viaceré podlažia sú v poriadku.",
+    "es": "El vidrio y las ventanas siempre quedan en azul — ignóralos. Las escaleras y varias plantas no son problema.",
+    "nl": "Glas en ramen blijven altijd blauw — sla die over. Trappen en meerdere verdiepingen zijn prima."
    }
   },
   {
