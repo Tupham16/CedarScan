@@ -34,8 +34,12 @@ import simd
 /// `MeshLayout` from the grey preview) and `Dollhouse | Top view` (`ViewerMode.offered`).
 /// Opens Dollhouse + All = the old default camera. Top view = perspective straight down, own
 /// pan / pinch / twist, no tilt, straightened along the main walls. A picked floor clips every
-/// material with a shader modifier (`FloorClip`); on All there is no modifier at all (= 2.75).
+/// material with a shader modifier (`FloorClip`); on All with the cut off there is no modifier (= 2.75).
 /// The Texture switch keeps view + floor.
+///
+/// **Cut (owner 24/12, the cut slider of the desktop app MeshCut):** scissors button at the right
+/// edge; on = a vertical slider, everything above it is hidden (`FloorClip` again, its `hi`).
+/// Off = the viewer without it. Texture and view switches keep the cut, a floor tap restarts it.
 ///
 /// ✗ đổi thành `NavigationStack` + nút Đóng trên `.toolbar`: bar-item host chính là chỗ vụ văng
 /// 06/08 sống (`UIKitBarItemHost` đọc `@EnvironmentObject` trước khi cầu environment nối). Nút
@@ -76,6 +80,9 @@ struct ModelViewerScreen: View {
     @State private var layout: MeshLayout?
     /// Floor shown; nil = All. Kept across the Texture switch and the view switch.
     @State private var floor: Int?
+    @State private var cutOn = false
+    /// Height the customer dragged to, world Y; nil = the start height (`MeshLayout.cutHeight`).
+    @State private var cutY: Float?
     /// Last tap on the view switch. A tap on the mode already shown re-frames it (serial).
     @State private var framing = FramingRequest(mode: ViewerMode.offered[0], serial: 0)
     /// Camera state that must outlive one `ModelSceneView`: SwiftUI rebuilds that view when the
@@ -143,11 +150,12 @@ struct ModelViewerScreen: View {
                     model: shown,
                     layout: shownLayout(for: shown),
                     floor: floor,
+                    cut: cutOn ? shownLayout(for: shown).cutHeight(floor, picked: cutY) : nil,
                     framing: framing,
                     memory: cameraMemory
                 )
                 .ignoresSafeArea()
-                bottomControls
+                bottomControls(shownLayout(for: shown))
             } else if activeFailed {
                 statusBlock(
                     icon: "cube.transparent",
@@ -382,9 +390,13 @@ struct ModelViewerScreen: View {
     /// Glass capsules over the model, above the caption. Floors only with ≥ 2 floors, the view
     /// switch only with ≥ 2 offered modes (`ViewerMode.offered`). The `Spacer` and the gaps
     /// pass touches through to the model; the caption never eats a drag.
-    private var bottomControls: some View {
+    private func bottomControls(_ layout: MeshLayout) -> some View {
         VStack(spacing: 10) {
             Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                cutControl(layout)
+            }
             if floorCount >= 2 {
                 floorPicker
             }
@@ -404,6 +416,45 @@ struct ModelViewerScreen: View {
         // Text in the capsules grows with Dynamic Type, but not past the model it sits on.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// Scissors button; on = the cut slider above it, thumb up = cut higher.
+    /// shortcut: the cut face has no fill or outline (MeshCut has none either), add one if the
+    /// owner finds the cut walls hard to read.
+    private func cutControl(_ layout: MeshLayout) -> some View {
+        VStack(spacing: 10) {
+            if cutOn {
+                Slider(
+                    value: Binding(get: { layout.cutHeight(floor, picked: cutY) }, set: { cutY = $0 }),
+                    in: layout.cutRange(floor)
+                )
+                .tint(.white)
+                .accessibilityLabel(String(localized: "Cut"))
+                // SwiftUI has no vertical slider: laid out flat, turned, then given its real box.
+                .frame(width: 200)
+                .rotationEffect(.degrees(-90))
+                .frame(width: 44, height: 200)
+                .padding(.vertical, 10)
+                .fogGlass(Capsule())
+            }
+            Button {
+                cutOn.toggle()
+                cutY = nil
+            } label: {
+                Image(systemName: "scissors")
+                    .font(.headline)
+                    .foregroundStyle(cutOn ? Color.black : Color.white)
+                    .frame(width: 44, height: 44)
+                    .background {
+                        if cutOn {
+                            Circle().fill(Color.white)
+                        }
+                    }
+                    .fogGlass(Circle())
+            }
+            .accessibilityLabel(String(localized: "Cut"))
+            .accessibilityAddTraits(cutOn ? [.isSelected] : [])
+        }
     }
 
     private var modePicker: some View {
@@ -441,12 +492,14 @@ struct ModelViewerScreen: View {
             // Toutes). English shows "All" (`source` in translations.json).
             ViewerSegment(title: String(localized: "All floors"), selected: floor == nil, action: {
                 floor = nil
+                cutY = nil
             }) {
                 EmptyView()
             }
             ForEach(0..<floorCount, id: \.self) { index in
                 ViewerSegment(title: String(localized: "Floor \(index + 1)"), selected: floor == index, action: {
                     floor = index
+                    cutY = nil
                 }) {
                     EmptyView()
                 }
@@ -737,10 +790,11 @@ struct FramingRequest: Equatable {
     let serial: Int
 }
 
-/// Floor buttons clip the model by world height. SceneKit has no clipping planes, so while a
-/// floor is picked every viewer material (grey + textured) carries this surface shader
-/// modifier; floor to floor only changes two uniforms. On All there is NO modifier: if the
-/// shader ever failed on some device, only the floor views would break, never the viewer
+/// Floor buttons and the cut slider clip the model by world height. SceneKit has no clipping
+/// planes, so while a floor is picked or the cut is on every viewer material (grey + textured)
+/// carries this surface shader modifier; floor to floor and dragging the cut only change two
+/// uniforms. On All with the cut off there is NO modifier: if the shader ever failed on some
+/// device, only the floor and cut views would break, never the viewer
 /// that works today. `_surface.position` is view space; the inverse view transform takes it
 /// to scene space. Device-only check: no Swift/Metal compiler here.
 /// ✗ put it on `MeshPreviewView.greyMaterial` itself (shared with the after-scan viewer).
@@ -779,7 +833,9 @@ enum FloorClip {
         material.setValue(NSNumber(value: lo), forKey: loKey)
         material.setValue(NSNumber(value: hi), forKey: hiKey)
         var modifiers = material.shaderModifiers ?? [:]
-        if modifiers[.surface] != source {
+        // The marker, as in `remove`: setting the modifier again rebuilds the shader, and the cut
+        // slider comes through here on every drag step.
+        if modifiers[.surface]?.contains(loKey) != true {
             modifiers[.surface] = source
             material.shaderModifiers = modifiers
         }
@@ -1032,6 +1088,8 @@ private struct ModelSceneView: UIViewRepresentable {
     let model: LoadedModel
     let layout: MeshLayout
     let floor: Int?
+    /// Cut height, world Y; nil = cut off.
+    let cut: Float?
     let framing: FramingRequest
     let memory: ViewerCamera
 
@@ -1062,6 +1120,8 @@ private struct ModelSceneView: UIViewRepresentable {
         coordinator.layout = layout
         let floorChanged = !coordinator.applied || coordinator.floor != floor
         coordinator.floor = floor
+        let cutChanged = coordinator.cut != cut
+        coordinator.cut = cut
         let sceneChanged = coordinator.shown !== model.scene
 
         if sceneChanged {
@@ -1121,8 +1181,10 @@ private struct ModelSceneView: UIViewRepresentable {
             }
         }
 
-        if sceneChanged || floorChanged {
-            model.setClip(layout.band(floor))
+        if sceneChanged || floorChanged || cutChanged {
+            var band = layout.band(floor)
+            if let cut { band.hi = min(band.hi, cut) }
+            model.setClip(band)
             coordinator.kickRedraw(view)
         }
         coordinator.applied = true
@@ -1136,6 +1198,7 @@ private struct ModelSceneView: UIViewRepresentable {
         var model: LoadedModel?
         var layout: MeshLayout?
         var floor: Int?
+        var cut: Float?
         var applied = false
         private let memory: ViewerCamera
         /// Last framing applied, view mode, Top view camera: in `memory` (outlives this view).

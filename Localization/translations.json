@@ -5078,6 +5078,18 @@
    }
   },
   {
+   "key": "Cut",
+   "translations": {
+    "vi": "Mặt cắt",
+    "fr": "Coupe",
+    "de": "Schnitt",
+    "cs": "Řez",
+    "sk": "Rez",
+    "es": "Corte",
+    "nl": "Doorsnede"
+   }
+  },
+  {
    "key": "Drag to move · pinch to zoom · twist to turn",
    "translations": {
     "vi": "Kéo để di chuyển · chụm hai ngón để phóng to · xoay hai ngón để quay",
