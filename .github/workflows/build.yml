@@ -46,6 +46,12 @@ jobs:
           swiftc -O Sources/Scan/MeshRescue.swift tools/mesh-rescue-check/main.swift -o "$RUNNER_TEMP/mesh-rescue-check"
           "$RUNNER_TEMP/mesh-rescue-check"
 
+      # Cut slider of the 3D viewer (24/12): its range and start height (MeshLayout.swift).
+      - name: Cut range check
+        run: |
+          swiftc -O Sources/Support/MeshLayout.swift Sources/Support/MeshPreviewFile.swift tools/cut-range-check/main.swift -o "$RUNNER_TEMP/cut-range-check"
+          "$RUNNER_TEMP/cut-range-check"
+
       # XcodeGen PINNED (2.78; `brew install xcodegen` took whatever Homebrew had, 2.46.0 for 2.77).
       # A new XcodeGen can change the generated project with CI green (2.46.0 changed target order
       # and framework embedding): moving the pin = the IPA comparison of trap #39 first. Same pin in

@@ -31,6 +31,8 @@ struct MeshLayout {
     static let bandBelow: Float = 0.3
     /// Open end of a clip band. Finite on purpose: it goes into a shader uniform.
     static let openEnd: Float = 1_000_000
+    /// The cut slider starts this far above the floor (= MeshCut / FLOORPLANCUT, zFloor + 1.30).
+    static let cutAbove: Float = 1.3
 
     /// Floor heights, world Y, ascending. Floor buttons only when ≥ 2.
     let floors: [Float]
@@ -40,6 +42,7 @@ struct MeshLayout {
     let along: ClosedRange<Float>
     let across: ClosedRange<Float>
     let minY: Float
+    let maxY: Float
 
     /// No preview geometry (textured-only scan, or analysis failed): no floors, not
     /// straightened, bounding-box footprint.
@@ -49,6 +52,7 @@ struct MeshLayout {
         along = Self.span(boundsMin.x, boundsMax.x)
         across = Self.span(boundsMin.z, boundsMax.z)
         minY = boundsMin.y.isFinite ? boundsMin.y : 0
+        maxY = boundsMax.y.isFinite ? boundsMax.y : minY
     }
 
     /// ✗ `a...b` straight: a NaN or a > b traps in `ClosedRange.init`.
@@ -57,13 +61,15 @@ struct MeshLayout {
         return min(a, b)...max(a, b)
     }
 
-    private init(floors: [Float], wallAngle: Float, along: ClosedRange<Float>,
-                 across: ClosedRange<Float>, minY: Float) {
+    /// Not private: `tools/cut-range-check` builds layouts with it.
+    init(floors: [Float], wallAngle: Float, along: ClosedRange<Float>,
+         across: ClosedRange<Float>, minY: Float, maxY: Float) {
         self.floors = floors
         self.wallAngle = wallAngle
         self.along = along
         self.across = across
         self.minY = minY
+        self.maxY = maxY
     }
 
     /// Clip band, world Y, for `floor` (nil = All). Lowest floor open below (see type doc).
@@ -72,6 +78,35 @@ struct MeshLayout {
         let lo = i == 0 ? -Self.openEnd : floors[i] - Self.bandBelow
         let hi = i + 1 < floors.count ? floors[i + 1] - Self.bandBelow : Self.openEnd
         return (lo, hi)
+    }
+
+    /// Cut slider, world Y: from the level of `floor` to the top of its band; nil = the whole
+    /// model. Never empty: a floor with nothing above it (a roof deck) keeps a slider that moves.
+    func cutRange(_ floor: Int?) -> ClosedRange<Float> {
+        var lo = minY
+        var hi = maxY
+        if let i = floor, floors.indices.contains(i) {
+            lo = floors[i]
+            hi = min(band(i).hi, maxY)
+        }
+        return Self.span(lo, max(hi, lo + 0.1))
+    }
+
+    /// Cut height, world Y: the customer's `picked` height, else `cutAbove` over the floor shown
+    /// (nil: over the lowest floor; no floor found: mid-height). A pick outside the range was made
+    /// on a model in another frame and does not count; 1 cm of slack takes the slider's rounding
+    /// at its two ends.
+    func cutHeight(_ floor: Int?, picked: Float?) -> Float {
+        let range = cutRange(floor)
+        var height = (range.lowerBound + range.upperBound) / 2
+        if let picked, picked > range.lowerBound - 0.01, picked < range.upperBound + 0.01 {
+            height = picked
+        } else if let i = floor, floors.indices.contains(i) {
+            height = floors[i] + Self.cutAbove
+        } else if let lowest = floors.first {
+            height = lowest + Self.cutAbove
+        }
+        return min(max(height, range.lowerBound), range.upperBound)
     }
 
     /// Plane Top view frames and pans on: the floor shown; All = the top floor (seen from above,
@@ -193,7 +228,8 @@ struct MeshLayout {
             wallAngle: Float(theta),
             along: percentile(alongValues, 0.01)...percentile(alongValues, 0.99),
             across: percentile(acrossValues, 0.01)...percentile(acrossValues, 0.99),
-            minY: d.boundsMin.y
+            minY: d.boundsMin.y,
+            maxY: d.boundsMax.y
         )
     }
 
